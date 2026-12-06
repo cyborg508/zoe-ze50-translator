@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tłumacz Zoe</title>
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5d6673; --line: #dde1e6;
+  --ok: #1f7a3f; --warn: #a15c00; --bad: #b42318; --accent: #2457c5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171b; --card: #1d2126; --text: #e7eaee; --muted: #9aa3ad; --line: #2e343b;
+    --ok: #4cc37a; --warn: #e5a23a; --bad: #f2645a; --accent: #7aa2ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 14px; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .04em; }
+.meta { color: var(--muted); font-size: 13px; }
+.banner { display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px;
+  font-weight: 600; border: 1px solid currentColor; }
+.banner.bad { color: var(--bad); display: block; }
+.banner.warn { color: var(--warn); display: block; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+#tl .tile .v { font-size: 17px; }
+td.nw { white-space: nowrap; }
+.tile, section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.tile { padding: 10px 12px; }
+.tile .k { color: var(--muted); font-size: 12px; }
+.tile .v { font-size: 20px; font-weight: 650; margin-top: 2px; }
+.tile .s { color: var(--muted); font-size: 12px; }
+section { padding: 14px; margin-bottom: 14px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td small { color: var(--muted); font-size: 12px; }
+@media (max-width: 520px) {
+  th, td { padding: 6px 4px; }
+  main { padding: 12px; }
+}
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+td.n, th.n { text-align: right; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.log { font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap;
+  word-break: break-word; max-height: 320px; overflow: auto; margin: 0; }
+.scroll { overflow-x: auto; }
+button, input { font: inherit; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button.ghost { background: transparent; color: var(--bad); border: 1px solid var(--line);
+  padding: 0 8px; font-size: 13px; line-height: 22px; }
+button.second { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+input[type=password], input[type=file] { padding: 5px 8px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--bg); color: var(--text); max-width: 100%; }
+a { color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tłumacz Zoe</h1>
+    <span class="meta" id="meta">łączenie…</span>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">Tryb</div><div class="v" id="tryb">–</div><div class="s" id="tryb_s"></div></div>
+    <div class="tile"><div class="k">Sieć</div><div class="v" id="siec">–</div><div class="s" id="siec_s"></div></div>
+    <div class="tile"><div class="k">Sesja</div><div class="v" id="sesja">–</div><div class="s" id="sesja_s"></div></div>
+    <div class="tile"><div class="k">Budzenia baterii</div><div class="v" id="budz">–</div><div class="s" id="budz_s"></div></div>
+    <div class="tile"><div class="k">Karta SD</div><div class="v" id="sd">–</div><div class="s" id="sd_s"></div></div>
+    <div class="tile"><div class="k">KL15 / auto</div><div class="v" id="kl15">–</div><div class="s" id="wifi"></div></div>
+  </div>
+
+  <section>
+    <h2>Magistrale CAN</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Strona</th><th class="n">Ramki</th><th class="n">Utracone</th>
+        <th class="n">Szczyt</th><th class="n">Błędy</th><th>Stan</th></tr></thead>
+      <tbody id="bus"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Bateria na żywo</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Sygnał</th><th class="n">Wartość</th><th class="n">Wiek</th></tr></thead>
+      <tbody id="bat"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Tłumacz</h2>
+    <div class="tiles" id="tl"></div>
+    <p class="hint" id="nieznane"></p>
+  </section>
+
+  <section>
+    <h2>Cień (nasza ramka vs stary tłumacz)</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>ID</th><th class="n">Porównań</th><th class="n">Całe</th><th>B0</th><th>B1</th><th>B2</th><th>B3</th>
+        <th>B4</th><th>B5</th><th>B6</th><th>B7</th><th>ostatnia nasza / ich</th></tr></thead>
+      <tbody id="cien"></tbody>
+    </table></div>
+    <p class="hint">B6 w 0x424 i B2 w 0x445 to heartbeat 55/AA (faza nieznana w nasłuchu), a B0/B1 w 0x425 to
+      nierozszyfrowany licznik/stan — tam niepełna zgodność jest normalna. Również 0x155 B2 (prąd) i B4-5 (SOC)
+      mają ~1 % rozjazdu z próbkowania 0x0F8/0x381. Pozostałe bajty poniżej 90 % na pomarańczowo = słownik do poprawy.</p>
+  </section>
+
+  <section>
+    <h2>Konfiguracja (zoe.cfg)</h2>
+    <div class="row">
+      <button class="second" onclick="cfgWczytaj()">Wczytaj</button>
+      <button onclick="cfgZapisz()">Zapisz</button>
+      <button class="ghost" onclick="restart()">Restart</button>
+      <span class="hint" id="cfg_info"></span>
+    </div>
+    <textarea id="cfg" rows="18" spellcheck="false"
+      style="width:100%;margin-top:8px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px"></textarea>
+    <p class="hint">Wczytanie i zapis wymagają hasła (pole w Administracji). Ustawienia sieci, AP, CAN i hasła działają
+      po restarcie; reszta od razu. Restart tylko gdy auto śpi.</p>
+  </section>
+
+  <section>
+    <h2>Ostatnie zdarzenia</h2>
+    <pre class="log" id="ev"></pre>
+  </section>
+
+  <section>
+    <div class="row" style="justify-content: space-between; margin-bottom: 10px">
+      <h2 style="margin: 0">Pliki na karcie</h2>
+      <button class="second" onclick="pliki()">Odśwież</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Plik</th><th class="n">Rozmiar</th><th></th></tr></thead>
+      <tbody id="files"><tr><td colspan="3">–</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Administracja</h2>
+    <div class="row">
+      <label for="pw">Hasło (http_haslo):</label>
+      <input type="password" id="pw" autocomplete="current-password">
+    </div>
+    <div class="row" style="margin-top: 10px">
+      <input type="file" id="fw" accept=".bin">
+      <button onclick="ota()">Wgraj firmware</button>
+    </div>
+    <p class="hint">Aktualizacja tylko przy uśpionym aucie. Plik: <code>wydanie/zoe-logger.bin</code>.
+      Konfiguracja, usuwanie, aktualizacja i restart wymagają hasła <code>http_haslo</code>.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const STANY = ['aktywny', 'ostrzeżenie', 'pasywny', 'odcięty'];
+const num = v => Number(v).toLocaleString('pl-PL');
+const mb = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' kB';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let current = '';
+
+async function stan() {
+  try {
+    const s = await (await fetch('/api/stan')).json();
+    const up = s.uptime_s, h = Math.floor(up / 3600), m = Math.floor(up / 60) % 60;
+    $('meta').textContent = `fw ${s.fw} · ${s.czas} · działa ${h} h ${m} min · RAM min ${s.ram_min_kb} kB`;
+
+    const alarms = [];
+    if (s.przekaznik_usterka) alarms.push('Przekaźnik załączony bez polecenia — sprawdź K1/K2');
+    if (s.tryb_usterka) alarms.push('Usterka przekaźnika — przelot fabryczny, zmień S1 by ponowić');
+    if (s.bms_cicho) alarms.push('BMS milczy — tłumacz nie nadaje do auta');
+    if (s.obcy_tlumacz) alarms.push('Stary tłumacz żyje na U2 (0x373/UDS) w trybie NASZ — sprawdź K1');
+    if (s.alarm_budzenia) alarms.push('Bateria nie wstała przy ostatnim budzeniu');
+    if (!s.sd) alarms.push('Brak karty SD — nic nie jest zapisywane');
+    else if (s.sd_pelna) alarms.push('Karta SD prawie pełna');
+    const b = $('banner');
+    if (alarms.length) { b.className = 'banner bad'; b.textContent = alarms.join(' · '); }
+    else if (s.biurko) { b.className = 'banner warn'; b.textContent = 'Tryb biurkowy: strona AUTO potwierdza ramki. W aucie ustaw biurko = 0.'; }
+    else b.className = 'banner';
+
+    const TRYBY = ['Nagrywarka', 'wchodzę…', 'NASZ', 'wychodzę…'];
+    $('tryb').innerHTML = s.tryb === 2 ? '<span class="ok">NASZ</span>' : TRYBY[s.tryb] || '?';
+    $('tryb_s').textContent = `S1: ${s.s1_nasz ? 'NASZ' : 'nagrywarka'}` + (s.tryb_czeka ? ' · czeka: auto nie śpi' : '') +
+      (s.tryb_usterka ? ' · USTERKA przekaźnika' : '') + ` · styki ${s.styki ? 'zał.' : 'przelot'}` +
+      ` · ${s.nadawanie ? 'nadaje' : 'nie nadaje'}` + (s.bms_cicho ? ' · BMS MILCZY' : '');
+    $('siec').textContent = s.ap ? 'AP 192.168.4.1' : (s.ip ? s.ip : 'brak');
+    $('siec_s').textContent = `${s.radio ? 'radio wł.' : 'radio wył.'}${s.ip ? ' · ' + s.rssi + ' dBm' : ''} · cfg v${s.cfg_wersja} · słownik ${s.slownik}`;
+    $('bat').innerHTML = s.bateria.map(b => `<tr><td>${b.n}</td><td class="n">${b.v === null ? '<small>brak</small>' : b.v.toFixed(2) + ' ' + b.j}</td>` +
+      `<td class="n ${b.przeterm ? 'bad' : ''}">${b.v === null ? '' : b.wiek + ' ms'}</td></tr>`).join('');
+    const t = s.tlumacz;
+    $('tl').innerHTML = [['ramki z BMS', num(t.rx[1])], ['do auta', num(t.tx[0])], ['do BMS', num(t.tx[1])],
+      ['opóźn. śr.', t.op_sr_us + ' µs'], ['opóźn. max', t.op_max_us + ' µs'], ['kolizje auto/BMS', t.kolizje.join(' / ')],
+      ['przeterminowania', t.przeterm], ['obcy tłumacz 373/UDS/puste', t.obcy.join(' / ')],
+      ['diag 79B bez odp.', t.diag_bez_odp], ['UDS wys/odp/brak', t.uds.join(' / ')],
+      ['TX ok/błąd', `${s.tx_ok[0] + s.tx_ok[1]} / ${s.tx_fail[0] + s.tx_fail[1] + s.tx_odrz[0] + s.tx_odrz[1]}`]]
+      .map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+    $('nieznane').textContent = t.nieznane.length ? 'Nieznane ID od auta: ' + t.nieznane.map(n => `${n.id} (${n.n})`).join(', ') : 'Nieznanych ID od auta: brak';
+    const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '–';
+    $('cien').innerHTML = s.cien.map(c => `<tr><td>${c.id}</td><td class="n">${c.n}</td><td class="n">${pct(c.cale, c.n)}</td>` +
+      c.bajty.map(b => `<td class="${c.n && b / c.n < 0.9 ? 'warn' : ''}">${pct(b, c.n)}</td>`).join('') +
+      `<td class="nw"><small>${c.nasza} / ${c.ich}</small></td></tr>`).join('');
+    $('sesja').innerHTML = s.sesja ? '<span class="ok">nagrywa</span>' : 'czuwa';
+    $('sesja_s').textContent = s.sesja_nr ? `s${String(s.sesja_nr).padStart(5, '0')} · ${s.sesja_mb} MB` : 'brak sesji';
+    current = s.sesja ? 's' + String(s.sesja_nr).padStart(5, '0') : '';
+    $('budz').innerHTML = s.alarm_budzenia ? '<span class="bad">ALARM</span>' : `${s.budzenia}`;
+    $('budz_s').textContent = `nieudane: ${s.nieudane}`;
+    $('sd').innerHTML = s.sd ? `${(s.sd_wolne_mb / 1024).toFixed(1)} GB` : '<span class="bad">brak</span>';
+    $('sd_s').textContent = s.sd ? `wolne z ${(s.sd_razem_mb / 1024).toFixed(1)} GB` : '';
+    $('kl15').innerHTML = s.kl15 ? '<span class="ok">zał.</span>' : 'wył.';
+    $('wifi').textContent = s.auto_spi ? 'auto śpi' : 'auto nie śpi';
+
+    $('bus').innerHTML = [['AUTO', 'can0'], ['BMS', 'can1']].map(([n, c], i) =>
+      `<tr><td>${n} <small>${c}</small></td><td class="n">${num(s.rx[i])}</td>` +
+      `<td class="n ${s.utracone[i] ? 'bad' : ''}">${num(s.utracone[i])}</td>` +
+      `<td class="n">${num(s.szczyt[i])}</td><td class="n ${s.bledy[i] ? 'warn' : ''}">${num(s.bledy[i])}</td>` +
+      `<td>${STANY[s.stan_magistrali[i]] || s.stan_magistrali[i]}</td></tr>`).join('');
+    $('ev').textContent = s.zdarzenia.slice().reverse().join('\n');
+  } catch (e) {
+    $('meta').textContent = 'brak połączenia z rejestratorem';
+  }
+}
+
+async function pliki() {
+  try {
+    const p = (await (await fetch('/api/pliki')).json()).pliki;
+    p.sort((a, b) => a.n === 'zdarzenia.txt' ? -1 : b.n === 'zdarzenia.txt' ? 1 : b.n.localeCompare(a.n));
+    $('files').innerHTML = p.length ? p.map(f =>
+      `<tr><td><a href="/pobierz?n=${encodeURIComponent(f.n)}">${esc(f.n)}</a></td>` +
+      `<td class="n">${mb(f.b)}</td><td class="n">` +
+      (f.n === 'zdarzenia.txt' || (current && f.n.startsWith(current)) ? '' :
+        `<button class="ghost" onclick="usun('${esc(f.n)}')">usuń</button>`) +
+      `</td></tr>`).join('') : '<tr><td colspan="3">brak plików</td></tr>';
+  } catch (e) {
+    $('files').innerHTML = '<tr><td colspan="3">nie udało się pobrać listy</td></tr>';
+  }
+}
+
+async function usun(n) {
+  if (!confirm(`Usunąć ${n}?`)) return;
+  const r = await fetch(`/usun?n=${encodeURIComponent(n)}&haslo=${encodeURIComponent($('pw').value)}`, {method: 'POST'});
+  if (!r.ok) alert(await r.text());
+  pliki();
+}
+
+async function cfgWczytaj() {
+  const r = await fetch(`/api/cfg?haslo=${encodeURIComponent($('pw').value)}`);
+  if (!r.ok) { alert(await r.text()); return; }
+  $('cfg').value = await r.text();
+  $('cfg_info').textContent = 'wczytano';
+}
+
+async function cfgZapisz() {
+  const r = await fetch(`/cfg?haslo=${encodeURIComponent($('pw').value)}`, {method: 'POST', body: $('cfg').value});
+  $('cfg_info').textContent = await r.text();
+  if (r.ok) cfgWczytaj();
+}
+
+async function restart() {
+  if (!confirm('Zrestartować puszkę? Tylko gdy auto śpi.')) return;
+  const r = await fetch(`/restart?haslo=${encodeURIComponent($('pw').value)}`, {method: 'POST'});
+  alert(await r.text());
+}
+
+async function ota() {
+  const f = $('fw').files[0];
+  if (!f) { alert('Wybierz plik .bin'); return; }
+  if (!confirm(`Wgrać ${f.name} (${mb(f.size)})? Rejestrator zrestartuje się.`)) return;
+  const r = await fetch(`/ota?haslo=${encodeURIComponent($('pw').value)}`, {method: 'POST', body: f});
+  alert(await r.text());
+}
+
+stan();
+pliki();
+setInterval(stan, 1000);
+</script>
+</body>
+</html>

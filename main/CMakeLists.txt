@@ -1,0 +1,40 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "stan.c"
+        "can_wejscie.c"
+        "zapis.c"
+        "wejscia.c"
+        "siec.c"
+        "tlumacz.c"
+        "ustawienia.c"
+        "slownik_zoe.c"
+        "core/format.c"
+        "core/sesja.c"
+        "core/budzenie.c"
+        "core/diody.c"
+        "core/konfig.c"
+        "core/bity.c"
+        "core/uds.c"
+        "core/silnik.c"
+        "core/tryb.c"
+    INCLUDE_DIRS "." "core"
+    EMBED_FILES "strona.html"
+    PRIV_REQUIRES
+        esp_driver_twai
+        esp_driver_gpio
+        esp_driver_sdspi
+        esp_driver_spi
+        fatfs
+        sdmmc
+        esp_wifi
+        esp_netif
+        esp_event
+        esp_timer
+        nvs_flash
+        esp_http_server
+        esp_http_client
+        mbedtls
+        app_update
+)
+target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)

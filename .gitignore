@@ -1,0 +1,9 @@
+build/
+sdkconfig.old
+test/test_core
+managed_components/
+__pycache__/
+test/test_core
+test/test_silnik
+test/test_tryb
+test/odtworz

@@ -1,0 +1,45 @@
+// Ustawienia z pliku zoe.cfg na karcie SD (klucz = wartość, # komentarz).
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef struct {
+    char     wifi_ssid[33];
+    char     wifi_pass[65];
+    char     ntp[64];
+    char     ntfy_url[128];    // np. https://ntfy.sh/your-topic
+    char     ntfy_token[96];   // token (Bearer) — ma pierwszeństwo przed loginem
+    char     ntfy_user[33];
+    char     ntfy_pass[65];
+    char     http_haslo[33];   // wymagane do usuwania plików i aktualizacji firmware
+    uint32_t cisza_s;          // cisza na obu magistralach = koniec sesji
+    uint32_t max_mb;           // rotacja pliku sesji
+    uint32_t alarm_s;          // termin na odpowiedź LBC po budzeniu
+    uint32_t bitrate_auto;
+    uint32_t bitrate_bms;
+    bool     biurko;           // test na biurku: magistrala AUTO potwierdza (ACK) ramki przez 30 min
+    uint32_t wersja;           // rosnie przy kazdym zapisie z WWW; import z karty tylko gdy wieksza
+    char     wifi2_ssid[33];
+    char     wifi2_pass[65];
+    char     ip[16], maska[16], brama[16], dns[16];   // puste ip = DHCP
+    char     ap_ssid[33];
+    char     ap_haslo[65];     // min. 8 znakow (WPA2); puste = AP bez hasla
+    uint32_t wifi_po_usnieciu_min;  // 0 = radio zawsze
+    bool     uds_bms;          // nasze zapytania UDS do BMS w trybie NASZ
+    uint32_t uds_okres_ms;
+    bool     budz_bms;         // nasze ramki budzenia ZE50 (0x373) w trybie NASZ
+    bool     budz_ustap;       // gdy stary tlumacz nadaje 0x373 na U2, ustepujemy mu (nie nadajemy swojego)
+    bool     bez_nadawania;    // NASZ bez nadawania do auta (test starego tlumacza)
+    uint32_t bms_cisza_ms;     // BMS milczy dluzej => stop nadawania + alarm
+    uint32_t max_regen_kw;     // uciecie limitow przekazywanych autu
+    uint32_t max_rozlad_kw;
+} zl_config_t;
+
+// Wzor zoe.cfg zapisywany na karte przy pierwszym starcie; kazda linia przechodzi zl_cfg_line.
+extern const char ZL_CFG_WZOR[];
+
+void zl_cfg_defaults(zl_config_t *c);
+
+// 0 = ok / pusta linia / komentarz, 1 = nieznany klucz, -1 = zła wartość lub brak '='.
+int zl_cfg_line(zl_config_t *c, const char *line);

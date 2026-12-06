@@ -1,0 +1,82 @@
+<div class="wrap">
+  <header>
+    <span class="ver">Wersja 2 · 18.11.2026 · kable na polach krawędziowych</span>
+    <h1>Płytka rejestratora Zoe</h1>
+    <p class="sub">Widok z góry na Twoją płytkę PY‑7×9 w skali 1:1 w milimetrach. Litery kolumn (góra) i rzędów (prawy bok) są takie jak nadruk na płytce, więc otwór opisuję jako <b>kolumna·rząd</b>, np. <code>M·W</code>. Druga seria kolumn po Z to <code>A′…E′</code>. Kliknij element albo pole krawędziowe, żeby zobaczyć, z czym się łączy.</p>
+  </header>
+
+  <div class="layers" role="group" aria-label="Warstwy rysunku">
+    <label><input type="checkbox" id="l-foto"> Twoja płytka (zdjęcie)</label>
+    <label><input type="checkbox" id="l-pow" checked> <span class="sw" style="background:#e5484d"></span> Zasilanie</label>
+    <label><input type="checkbox" id="l-gnd" checked> <span class="sw" style="background:#555"></span> Masa</label>
+    <label><input type="checkbox" id="l-can" checked> <span class="sw" style="background:linear-gradient(90deg,#45c46a 50%,#b9bec3 50%)"></span> CAN</label>
+    <label><input type="checkbox" id="l-pass" checked> <span class="sw" style="background:#b58cff"></span> Przeloty</label>
+    <label><input type="checkbox" id="l-sig" checked> <span class="sw" style="background:#6cc4ff"></span> Sygnały ESP</label>
+    <label><input type="checkbox" id="l-rel" checked> <span class="sw" style="background:#ff8ad8"></span> Cewki i pulpit</label>
+    <label><input type="checkbox" id="l-lbl" checked> Opisy pinów</label>
+  </div>
+
+  <p class="hint swipe">Rysunek jest szerszy niż ekran — przesuń go palcem w bok.</p>
+  <div class="board-box"><svg class="board" id="svg" viewBox="-27 -9 144 87" role="img" aria-label="Rozmieszczenie elementów na płytce 90 na 70 milimetrów"></svg></div>
+
+  <div class="info" id="info" aria-live="polite">
+    <h3>Nic nie wybrano</h3>
+    <p class="hint">Kliknij moduł, element albo pole krawędziowe. Linie pokazują, co z czym połączyć; same druty prowadzisz od spodu Kynarem (grubsze obwody drutem 0,5 mm²).</p>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>Lewa krawędź · strona auta</h2>
+      <div class="tbl"><table id="tL"></table></div>
+    </section>
+    <section>
+      <h2>Prawa krawędź · strona pakietu</h2>
+      <div class="tbl"><table id="tR"></table></div>
+      <p class="hint" style="margin-top:10px">Te same piny złącza LV leżą po obu stronach w tych samych rzędach, więc przelot to prosty drut z lewej na prawą. Puste pola zostają wolne.</p>
+    </section>
+  </div>
+
+  <section class="full warn">
+    <h2>Zanim przyłożysz lutownicę</h2>
+    <ul class="list">
+      <li><b>Moduły CAN (KAmod) ×2:</b> wylutuj kątową listwę 1×4 i wstaw prostą (z listwy od Pico) pinami w dół. Zdejmij zworkę <code>120R</code>. Zielone złącze Phoenix wylutuj, bo jest niepotrzebne i wystaje. Przyłóż moduł do płytki: jeśli szpilki CAN H/L wypadają nad otworami rzędu E, też je daj prostymi w dół. Jeśli mijają otwory, parę CAN lutujesz do szpilek od góry.</li>
+      <li><b>Rs na module:</b> nóżka 8 układu ma na module 10 kΩ do masy. Kynar z R7 (1 kΩ, GPIO5) lutujesz do nóżki 8 albo do górnego końca tego rezystora 10k na obu modułach. Daje to ok. 2,75 V, czyli tryb samego nasłuchu. Ścieżek nie tniesz.</li>
+      <li><b>Moduł microSD:</b> kolejność sprawdzona na module 19.11: od góry CD, DO, CLK, DI, CS, GND, 3V3, 5V (H·Z → H·S), gniazdo karty w górę. VCC dostaje 5 V, bo moduł ma własny stabilizator 3,3 V, a wyjście DO idzie prosto z karty (3,3 V, bezpieczne dla ESP).</li>
+      <li><b>Przekaźniki TQ2:</b> cewka ma biegunowość: <b>+ na pinie 1, − na pinie 10</b>; po tej stronie obudowy jest znacznik. Omomierz bez zasilania: 1–10 ≈ 1030 Ω, 8–7 i 3–4 = 0 Ω, 8–9 i 3–2 = przerwa.</li>
+      <li><b>Pola krawędziowe:</b> nie mają otworu. Kabel lutujesz na pole od góry, a pole łączysz z płytką krótkim mostkiem z odciętej nóżki do najbliższego otworu kolumny A (lewa strona) albo E′ (prawa). Mostki pod ESP, SD i U2 lutujesz <b>przed</b> tymi modułami.</li>
+      <li><b>Odciążenie:</b> pole krawędziowe nie utrzyma ciężaru kabla. Każdy kabel przy wejściu na płytkę przywiąż opaską albo nitką przez wolne otwory, zanim go przylutujesz.</li>
+      <li><b>Słupki obudowy:</b> zanim cokolwiek wlutujesz, przyłóż płytkę do KM‑178G. Otwory <code>J·Y</code>, <code>V·Y</code>, <code>J·B</code>, <code>V·B</code> rozwierć do Ø3,5. Wzdłuż wychodzi 30,5 mm zamiast 30, czyli 0,25 mm na stronę — Ø3,5 to przyjmie.</li>
+      <li><b>USB-C ESP</b> patrzy w prawą krawędź, ale przed nim leżą kable pakietu. Pierwszy firmware wgrywasz na stole, zanim przylutujesz kable. Potem aktualizacje przez Wi‑Fi (OTA); kabel USB w puszce tylko po odkręceniu płytki.</li>
+    </ul>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>Co się zmieniło od pierwszej wersji</h2>
+      <ul class="list">
+        <li>Znikają złącza J1–J6 (3,81 mm). Lewa krawędź to wiązka, zasilanie i pulpit, prawa — pakiet.</li>
+        <li>Przeloty pinów 1, 5, 7, 8 i 10 idą przez płytkę: drut 0,5 mm² od spodu. Przy krawędziach leżą w rzędach N–R (tam są mostki), a pod ESP skosem przechodzą dwa rzędy wyżej, do P–T, bo w rzędzie N są dolne piny ESP. W kieszeniach puszki nie ma już łączenia żyła w żyłę.</li>
+        <li>Para X/Y (CAN baterii) przychodzi tylko od pakietu, prawą krawędzią, i kończy się na U2. Po stronie wiązki X/Y nie są podłączone (zaślepki w pigtailu WIĄZKA): w aucie nikt ich nie słucha, a przelot tylko przedłużałby magistralę BMS o odcinek pod maskę.</li>
+        <li>Moduły CAN stoją pionowo między słupkami, listwami tuż pod dolnym rzędem ESP. TX i RX mają po kilka otworów drutu.</li>
+        <li>ESP zjechał o trzy rzędy w dół, bo górne słupki obudowy wypadały pod nim. Antena jest teraz z lewej, 4 mm od modułu SD.</li>
+        <li>Tranzystory kontrolek Q2 i Q3 są nad ESP, przy GPIO22 i GPIO23. Q1 cewek siedzi przy przekaźnikach.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Od spodu płytki</h2>
+      <ul class="list">
+        <li><b>Pas przelotów:</b> pięć drutów 0,5 mm² z lewej na prawą. Od A do I rzędy N–R, w kolumnach I–K skos o dwa rzędy w górę, pod ESP rzędy P–T, w kolumnach B′–D′ skos w dół i do E′ znów N–R. Między pinem 10 (rząd P) a pinami ESP w rzędzie N zostaje wolny rząd O. Przywiązane w F·P, P·R, Z·R i C′·P.</li>
+        <li><b>Szyna masy</b> (rząd M): goły drut cynowany od A·M do E′·M. W rzędzie M lutujesz tylko nóżki masy (R2, Z1, C2) i przewody do masy.</li>
+        <li><b>D3, D4</b> (1N4148): wprost na pinach cewek przekaźników, anoda na pinie 10, pasek na pinie 1.</li>
+        <li><b>C5, C6</b> (100 nF): wprost na sąsiednich pinach GND i 3V3 listwy każdego modułu CAN.</li>
+        <li>Pola krawędziowe bierzesz od góry, więc od spodu nic się na nich nie lutuje.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="full">
+    <h2>Lista elementów z położeniem</h2>
+    <div class="tbl"><table id="bom"></table></div>
+  </section>
+  <p class="hint">Wymiary modułów z dokumentacji producentów (Waveshare, Kamami, Panasonic, Pololu). Kolizje obrysów, słupków i pasów od spodu sprawdzone skryptem. Linie na rysunku pokazują połączenia, a nie dokładną trasę drutu.</p>
+</div>

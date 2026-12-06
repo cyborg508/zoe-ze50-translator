@@ -1,0 +1,59 @@
+menu "Rejestrator Zoe - piny (Waveshare ESP32-C6-DEV-KIT-N8)"
+
+    comment "Unikac: GPIO8 (dioda RGB, strapping), GPIO9 (BOOT), GPIO12/13 (USB), GPIO15 (strapping), GPIO16/17 (konsola)"
+    comment "GPIO4-7 = JTAG, moga miec podciaganie przy resecie: tylko wejscia albo STBY, nigdy sterowanie przekaznika"
+
+    config ZL_PIN_CAN_AUTO_TX
+        int "CAN AUTO (strona auta) - TX do D transceivera U1"
+        default 2
+    config ZL_PIN_CAN_AUTO_RX
+        int "CAN AUTO (strona auta) - RX z R transceivera U1"
+        default 3
+    config ZL_PIN_CAN_BMS_TX
+        int "CAN BMS (strona ZE50) - TX do D transceivera U2"
+        default 10
+    config ZL_PIN_CAN_BMS_RX
+        int "CAN BMS (strona ZE50) - RX z R transceivera U2"
+        default 11
+    config ZL_PIN_CAN_STBY
+        int "Rs obu SN65HVD230 przez 1k (wysoko = listen-only sprzetowo), -1 = niepodlaczone"
+        default 5
+        range -1 23
+
+    config ZL_PIN_SD_CS
+        int "Karta SD - CS"
+        default 18
+    config ZL_PIN_SD_SCK
+        int "Karta SD - SCK"
+        default 19
+    config ZL_PIN_SD_MOSI
+        int "Karta SD - MOSI"
+        default 20
+    config ZL_PIN_SD_MISO
+        int "Karta SD - MISO"
+        default 21
+    config ZL_SD_FREQ_KHZ
+        int "Karta SD - zegar SPI [kHz] (10 MHz na drutach; 20 MHz dopiero po teście obciazenia)"
+        default 10000
+
+    config ZL_PIN_KL15
+        int "KL15 (pin 7 przez dzielnik 27k/10k)"
+        default 0
+    config ZL_PIN_S1
+        int "Przelacznik S1 (zwarty do masy = NASZ)"
+        default 6
+    config ZL_PIN_STAN
+        int "Styk K2b (zwarty do masy = przekaznik zalaczony)"
+        default 4
+    config ZL_PIN_REL
+        int "Baza BC337 cewek K1/K2 przez 1k (10k baza-masa!)"
+        default 1
+
+    config ZL_PIN_LED_GREEN
+        int "Kontrolka zielona PRACA (przez BC337)"
+        default 22
+    config ZL_PIN_LED_RED
+        int "Kontrolka czerwona ALARM (przez BC337)"
+        default 23
+
+endmenu

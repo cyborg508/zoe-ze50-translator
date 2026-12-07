@@ -39,6 +39,8 @@ car harness ──► [ box ] ──► pack (ZE50 BMS + old translator)
 Hardware: ESP32‑C6 (Waveshare ESP32‑C6‑DEV‑KIT‑N8, two native TWAI controllers),
 2× SN65HVD230 modules, microSD module, 2× Panasonic TQ2‑12V relays, Pololu D24V5F5 5 V regulator.
 Prototype build notes (Polish) are in `MONTAZ.md` and `dok/`.
+KiCad PCB (rev 1): [`pcb/`](pcb/). **Rev 1 has known errors (inverted relay pinout, KL15 divider),
+see [`pcb/README.md`](pcb/README.md) before ordering.**
 
 ## What we learned from the recordings
 

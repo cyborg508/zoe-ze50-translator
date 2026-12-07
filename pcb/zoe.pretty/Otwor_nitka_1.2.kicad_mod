@@ -1,0 +1,7 @@
+(footprint "Otwor_nitka_1.2" (version 20240108) (generator "zoe-footprinty") (layer "F.Cu")
+  (descr "NPTH 1.2 na nitke/opaske")
+  (attr exclude_from_pos_files exclude_from_bom)
+  (property "Reference" "REF**" (at 0.000 -1.500 0) (layer "F.Fab") (effects (font (size 1.0 1.0) (thickness 0.150))))
+  (property "Value" "nitka" (at 0.000 1.500 0) (layer "F.Fab") (effects (font (size 1.0 1.0) (thickness 0.150))))
+  (pad "" np_thru_hole circle (at 0 0) (size 1.2 1.2) (drill 1.2) (layers "*.Cu" "*.Mask"))
+)

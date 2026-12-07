@@ -1,0 +1,7 @@
+podglad/
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.dsn
+*.ses
+.eksport.*/

@@ -42,6 +42,11 @@ typedef struct {
 void zl_wake_init(zl_wake_t *w, uint32_t deadline_ms);
 zl_wake_ev_t zl_wake_frame(zl_wake_t *w, const zl_frame_t *f);
 zl_wake_ev_t zl_wake_tick(zl_wake_t *w, int64_t now_us);
+// Swieze budzenie: ostatnia ramka 0x423 mlodsza niz to (jak bramka nadawania w silniku).
+#define ZL_WAKE_SWIEZE_US 1000000LL
+// "Bateria nie wstala" w TYM budzeniu: auto budzi TERAZ (0x423 < 1 s), minal termin (alarm_s), a 0x0F8
+// nie przyszlo. Alarm z poprzedniego budzenia sie nie liczy; po spoznionym 0x0F8, zaniku 0x423 albo snie = false.
+bool zl_wake_bateria_milczy(const zl_wake_t *w, int64_t now_us);
 
 // "lbc=812ms tlum_bms=640ms auto_bat=brak"
 size_t zl_wake_describe(const zl_wake_t *w, char *out, size_t cap);

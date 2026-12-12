@@ -16,3 +16,7 @@ void zl_net_radio(bool on);
 
 // Ustawienia działające bez restartu (ntfy, http_haslo nie).
 void zl_net_parametry(const zl_config_t *cfg);
+
+// Zapłon (KL15) włączony: własny AP działa zawsze, także obok sieci domowej (APSTA) - panel w telefonie.
+// Po zgaszeniu zapłonu AP gaśnie, gdy jest sieć domowa. Bezpieczne przed zl_net_start (tylko flaga).
+void zl_net_kl15(bool on);

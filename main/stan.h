@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "ramka.h"
 
-#define ZL_FW_VERSION "0.3.0"
+#define ZL_FW_VERSION "0.4.0"
 
 typedef struct {
     // flagi (zapis: jedno zadanie, odczyt: wszyscy)
@@ -50,6 +50,14 @@ typedef struct {
     volatile uint32_t tx_fail[ZL_BUS_COUNT];
     volatile uint32_t tx_odrzucone[ZL_BUS_COUNT];  // zl_can_tx zwrocil false
     volatile uint32_t cfg_wersja;
+    // fw 0.4.0: sterowanie PUSZKA/AUTOMAT, kontrolka "kto tlumaczy", radio wg pobierania
+    volatile bool     bateria_milczy;      // w tym budzeniu minelo alarm_s bez 0x0F8 (zl_wake_bateria_milczy)
+    volatile bool     zadanie_nasz;        // czego chce maszyna trybu (po regulach sterowania)
+    volatile bool     sterowanie_automat;  // cfg `sterowanie` (false = PUSZKA)
+    volatile uint32_t alarm_s;             // cfg `alarm_s`
+    volatile uint8_t  kto;                 // zl_kto_t: kto faktycznie tlumaczy
+    volatile uint8_t  wstrzymane;          // ile ramek do auta wstrzymanych przez brak zrodla (zywy BMS)
+    volatile uint32_t ost_pobranie_s;      // sekunda od startu (+1) ostatniego pobierania plikow; 0 = nie bylo
 } zl_status_t;
 
 extern zl_status_t g_zl;

@@ -140,7 +140,16 @@ static void test_session(void)
 static zl_wake_ev_t feed(zl_wake_t *w, uint8_t bus, uint32_t id, int64_t t)
 {
     zl_frame_t f = fr(bus, id, t);
+    f.dlc = 8;
     return zl_wake_frame(w, &f);
+}
+
+// 0x423 co 100 ms w [od, do] (auto budzi bez przerwy)
+static void feed423(zl_wake_t *w, int64_t od_ms, int64_t do_ms)
+{
+    for (int64_t t = od_ms; t <= do_ms; t += 100) {
+        feed(w, ZL_BUS_AUTO, 0x423, t * 1000);
+    }
 }
 
 static void test_wake_ok(void)
@@ -180,6 +189,7 @@ static void test_wake_fail_then_late(void)
     const int64_t MS = 1000;
 
     zl_frame_t lbc_on_auto = fr(ZL_BUS_AUTO, 0x0F8, 0);
+    lbc_on_auto.dlc = 8;
     CHECK(feed(&w, ZL_BUS_AUTO, 0x423, 0) == ZL_WAKE_START);
     for (int64_t t = 100; t <= 5000; t += 100) {
         feed(&w, ZL_BUS_AUTO, 0x423, t * MS);
@@ -251,7 +261,7 @@ static void test_config(void)
 {
     zl_config_t c;
     zl_cfg_defaults(&c);
-    CHECK(c.cisza_s == 30 && c.max_mb == 64 && c.alarm_s == 5 && !c.biurko);
+    CHECK(c.cisza_s == 30 && c.max_mb == 64 && c.alarm_s == 3 && !c.biurko);
     CHECK(c.bitrate_auto == 500000 && c.bitrate_bms == 500000);
     CHECK_STR(c.ntp, "pool.ntp.org");
 
@@ -320,6 +330,159 @@ static void test_config(void)
     }
     CHECK(c.wersja == 1 && c.uds_okres_ms == 200 && !c.biurko);
     CHECK_STR(c.ip, "192.168.0.190");
+    // fw 0.4.0: prog alarmu 3 s, sterowanie PUSZKA, radio 10 min po pobieraniu - we wzorze i domyslnie
+    CHECK(c.alarm_s == 3 && !c.sterowanie_automat && c.wifi_po_pobraniu_min == 10);
+    zl_cfg_defaults(&c);
+    CHECK(c.alarm_s == 3 && !c.sterowanie_automat && c.wifi_po_pobraniu_min == 10);
+    CHECK(zl_cfg_line(&c, "sterowanie = automat") == 0 && c.sterowanie_automat);
+    CHECK(zl_cfg_line(&c, "sterowanie = puszka") == 0 && !c.sterowanie_automat);
+    CHECK(zl_cfg_line(&c, "sterowanie = auto") == -1 && !c.sterowanie_automat);
+    CHECK(zl_cfg_line(&c, "wifi_po_pobraniu_min = 0") == 0 && c.wifi_po_pobraniu_min == 0);
+    CHECK(zl_cfg_line(&c, "wifi_po_pobraniu_min = 1441") == -1);
+    CHECK(zl_cfg_line(&c, "alarm_s = 0") == -1 && zl_cfg_line(&c, "alarm_s = 121") == -1);
+}
+
+// /api/ustaw: podmiana jednej linii cfg z telefonu
+static void test_cfg_podmien(void)
+{
+    char wy[256];
+    CHECK(zl_cfg_podmien("wersja = 4\nalarm_s = 5\n# alarm_s = 9\nsterowanie = puszka\n", "alarm_s", "3", wy, sizeof(wy)));
+    CHECK_STR(wy, "wersja = 4\nalarm_s = 3\n# alarm_s = 9\nsterowanie = puszka\n");
+    // kazda linia z kluczem (ostatnia wygrywa w parserze), spacje/taby wokol klucza, CRLF
+    CHECK(zl_cfg_podmien("  alarm_s\t= 5\r\nx = 1\nalarm_s=7", "alarm_s", "4", wy, sizeof(wy)));
+    CHECK_STR(wy, "alarm_s = 4\nx = 1\nalarm_s = 4");
+    // klucz bedacy przedrostkiem innego nie lapie (alarm_s vs alarm_sx)
+    CHECK(zl_cfg_podmien("alarm_sx = 1\n", "alarm_s", "3", wy, sizeof(wy)));
+    CHECK_STR(wy, "alarm_sx = 1\nalarm_s = 3\n");
+    // brak linii: dopisana na koncu (takze po tekscie bez koncowego \n i po pustym)
+    CHECK(zl_cfg_podmien("wersja = 2", "sterowanie", "automat", wy, sizeof(wy)));
+    CHECK_STR(wy, "wersja = 2\nsterowanie = automat\n");
+    CHECK(zl_cfg_podmien("", "sterowanie", "automat", wy, sizeof(wy)));
+    CHECK_STR(wy, "sterowanie = automat\n");
+    // wstrzykniecie linii albo zly klucz: odmowa
+    CHECK(!zl_cfg_podmien("a = 1\n", "alarm_s", "3\nhttp_haslo = x", wy, sizeof(wy)));
+    CHECK(!zl_cfg_podmien("a = 1\n", "alarm_s", "3\r", wy, sizeof(wy)));
+    CHECK(!zl_cfg_podmien("a = 1\n", "alarm s", "3", wy, sizeof(wy)));
+    CHECK(!zl_cfg_podmien("a = 1\n", "a=b", "3", wy, sizeof(wy)));
+    CHECK(!zl_cfg_podmien("a = 1\n", "", "3", wy, sizeof(wy)));
+    // za maly bufor: false, bez przepelnienia
+    char maly[12];
+    CHECK(!zl_cfg_podmien("wersja = 2\n", "sterowanie", "automat", maly, sizeof(maly)));
+    CHECK(zl_cfg_podmien("ab\n", "x", "1", maly, sizeof(maly)));
+    CHECK_STR(maly, "ab\nx = 1\n");
+}
+
+static void test_parsuj_u32(void)
+{
+    uint32_t v = 77;
+    CHECK(zl_parsuj_u32("0", 0, 10, &v) && v == 0);
+    CHECK(zl_parsuj_u32("4194304", 1, 4194304, &v) && v == 4194304);
+    CHECK(!zl_parsuj_u32("4194305", 1, 4194304, &v) && v == 4194304);
+    CHECK(!zl_parsuj_u32("0", 1, 10, &v));
+    CHECK(zl_parsuj_u32("4294967295", 0, 4294967295u, &v) && v == 4294967295u);
+    CHECK(!zl_parsuj_u32("4294967296", 0, 4294967295u, &v));
+    CHECK(!zl_parsuj_u32("99999999999999999999999", 0, 4294967295u, &v));
+    CHECK(!zl_parsuj_u32("", 0, 10, &v) && !zl_parsuj_u32("-1", 0, 10, &v) && !zl_parsuj_u32("1 ", 0, 10, &v));
+    CHECK(!zl_parsuj_u32("+1", 0, 10, &v) && !zl_parsuj_u32("0x1", 0, 10, &v) && !zl_parsuj_u32(NULL, 0, 10, &v));
+}
+
+// Radio po pobieraniu: 10 min od ostatniego; znacznik nowszy niz zegar petli = trwa (bez zawiniecia u32).
+static void test_radio_po_pobraniu(void)
+{
+    CHECK(!zl_radio_po_pobraniu(0, 1000, 10));        // nigdy nie pobierano
+    CHECK(!zl_radio_po_pobraniu(500, 1000, 0));       // wylaczone w cfg
+    CHECK(zl_radio_po_pobraniu(500, 1000, 10));       // 500 s temu < 600 s
+    CHECK(zl_radio_po_pobraniu(401, 1000, 10));
+    CHECK(!zl_radio_po_pobraniu(400, 1000, 10));      // rowno 10 min
+    CHECK(zl_radio_po_pobraniu(1000, 1000, 10));
+    CHECK(zl_radio_po_pobraniu(602, 601, 10));        // Astra: HTTP zapisal pozniej niz zegar io_task
+    CHECK(zl_radio_po_pobraniu(UINT32_MAX, 5, 1));
+}
+
+// "Bateria milczy" (wejscie w NASZ bez czekania na sen): tylko w biezacym budzeniu, po terminie, bez 0x0F8.
+static void test_wake_bateria_milczy(void)
+{
+    const int64_t MS = 1000;
+    zl_wake_t w;
+    zl_wake_init(&w, 3000);
+    CHECK(!zl_wake_bateria_milczy(&w, 0));
+    feed423(&w, 1000, 3990);
+    CHECK(zl_wake_tick(&w, 3999 * MS) == ZL_WAKE_NONE);
+    CHECK(!zl_wake_bateria_milczy(&w, 3999 * MS));       // przed terminem
+    feed423(&w, 4000, 4000);
+    CHECK(zl_wake_tick(&w, 4000 * MS) == ZL_WAKE_FAIL);
+    CHECK(zl_wake_bateria_milczy(&w, 4000 * MS));
+    feed(&w, ZL_BUS_AUTO, 0x423, 4100 * MS);
+    CHECK(zl_wake_bateria_milczy(&w, 4100 * MS));        // trwa, dopoki 0x0F8 nie przyjdzie
+    CHECK(feed(&w, ZL_BUS_BMS, 0x0F8, 4200 * MS) == ZL_WAKE_LATE);
+    CHECK(!zl_wake_bateria_milczy(&w, 4200 * MS));
+    // nowe budzenie po snie: alarm z poprzedniego trzyma sie (w.alarm), ale milczenie liczy sie od nowa
+    feed(&w, ZL_BUS_AUTO, 0x423, 4300 * MS);
+    CHECK(zl_wake_tick(&w, 7400 * MS) == ZL_WAKE_SLEEP);
+    CHECK(!zl_wake_bateria_milczy(&w, 7400 * MS));
+    zl_wake_tick(&w, 9000 * MS);
+    feed423(&w, 10000, 12000);
+    CHECK(!zl_wake_bateria_milczy(&w, 10000 * MS));
+    CHECK(zl_wake_tick(&w, 12000 * MS) == ZL_WAKE_NONE);
+    CHECK(!zl_wake_bateria_milczy(&w, 12000 * MS));      // w terminie, mimo w.alarm z poprzedniego
+    feed423(&w, 12100, 13000);
+    CHECK(zl_wake_tick(&w, 13000 * MS) == ZL_WAKE_FAIL);
+    CHECK(zl_wake_bateria_milczy(&w, 13000 * MS));
+    // 0x423 ustaje: po 1 s milczenie gasnie, zanim auto zostanie uznane za spiace (3 s)
+    CHECK(zl_wake_bateria_milczy(&w, 13999 * MS));
+    CHECK(!zl_wake_bateria_milczy(&w, 14000 * MS));
+    CHECK(zl_wake_tick(&w, 14000 * MS) == ZL_WAKE_NONE);
+    CHECK(w.awake);
+    // auto zasnelo bez 0x0F8: milczenie gasnie
+    CHECK(zl_wake_tick(&w, 16000 * MS) == ZL_WAKE_SLEEP);
+    CHECK(!zl_wake_bateria_milczy(&w, 16000 * MS));
+}
+
+// Astra 12.12: termin (alarm_s = 3 s) i przerwa snu (3 s) w tym samym ticku. Jedna 0x423 i cisza:
+// FAIL liczy sie do statystyki, ale przejecie (milczy) nie moze ruszyc, bo auto juz nie budzi.
+static void test_wake_milczy_tylko_przy_zywym_budzeniu(void)
+{
+    const int64_t MS = 1000;
+    zl_wake_t w;
+    zl_wake_init(&w, 3000);
+    feed(&w, ZL_BUS_AUTO, 0x423, 1000 * MS);
+    CHECK(zl_wake_tick(&w, 4000 * MS) == ZL_WAKE_FAIL);
+    CHECK(w.awake);
+    CHECK(!zl_wake_bateria_milczy(&w, 4000 * MS));
+    CHECK(zl_wake_tick(&w, 4010 * MS) == ZL_WAKE_SLEEP);
+    CHECK(!zl_wake_bateria_milczy(&w, 4010 * MS));
+}
+
+// Astra 12.12: RTR i krotkie ramki nie sa dowodem ani budzenia, ani zycia baterii.
+static void test_wake_tylko_pelne_ramki(void)
+{
+    const int64_t MS = 1000;
+    zl_wake_t w;
+    zl_wake_init(&w, 3000);
+    zl_frame_t f = fr(ZL_BUS_AUTO, 0x423, 1000 * MS);
+    f.dlc = 8;
+    f.flags = ZL_FLAG_RTR;
+    CHECK(zl_wake_frame(&w, &f) == ZL_WAKE_NONE);
+    f.flags = 0;
+    f.dlc = 7;
+    CHECK(zl_wake_frame(&w, &f) == ZL_WAKE_NONE);
+    CHECK(!w.awake && w.attempts == 0);
+    // pelne 0x423 budza; RTR / krotka 0x0F8 nie gasi milczenia
+    feed423(&w, 1000, 4000);
+    zl_frame_t lbc = fr(ZL_BUS_BMS, 0x0F8, 1500 * MS);
+    lbc.dlc = 8;
+    lbc.flags = ZL_FLAG_RTR;
+    zl_wake_frame(&w, &lbc);
+    lbc.flags = 0;
+    lbc.dlc = 5;
+    zl_wake_frame(&w, &lbc);
+    CHECK(w.dt_lbc_us < 0);
+    CHECK(zl_wake_tick(&w, 4000 * MS) == ZL_WAKE_FAIL);
+    CHECK(zl_wake_bateria_milczy(&w, 4000 * MS));
+    lbc.dlc = 6;
+    lbc.t_us = 4050 * MS;
+    CHECK(zl_wake_frame(&w, &lbc) == ZL_WAKE_LATE);
+    CHECK(!zl_wake_bateria_milczy(&w, 4050 * MS));
 }
 
 int main(void)
@@ -332,6 +495,12 @@ int main(void)
     test_wake_alarm_persists_until_success();
     test_leds();
     test_config();
+    test_cfg_podmien();
+    test_parsuj_u32();
+    test_radio_po_pobraniu();
+    test_wake_bateria_milczy();
+    test_wake_milczy_tylko_przy_zywym_budzeniu();
+    test_wake_tylko_pelne_ramki();
     printf("%d/%d sprawdzeń OK\n", checks - failures, checks);
     return failures ? 1 : 0;
 }

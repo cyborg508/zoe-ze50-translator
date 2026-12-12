@@ -36,6 +36,8 @@ enum {
     ZL_ZR_CRC8_J1850,     // CRC8 bajtow 0..dlc-2 ^ param (liczone na koncu)
     ZL_ZR_CZAS_UNIX32,    // czas unix w sekundach
     ZL_ZR_KOPIA,          // kopia `dlugosc` bitow od `zr_bit` z ostatniej ramki (zr_bus, zr_id)
+    ZL_ZR_MAPA,           // tablica: (zrodlo[zr_dlugosc bitow od zr_bit] & zr_maska) -> wartosc (pary w zr_mapa);
+                          //   brak pary = `param`. Zrodlo jak w KOPIA (cache ramek, swiezosc zr_wazne_ms).
 };
 
 typedef struct {
@@ -62,6 +64,13 @@ typedef struct {
     uint16_t zr_wazne_ms;  // zrodlo starsze niz tyle ms = ramka nie wychodzi (0 = bez wymogu swiezosci)
     uint8_t  zr_limit;     // ZL_LIM_*: ucinanie zrodla limitem z cfg (max_regen_kw / max_rozlad_kw)
     float    zr_kw_bit;    // kW na 1 LSB zrodla (do przeliczenia limitu na surowe)
+    // ZL_ZR_MAPA: pary {wejscie, wyjscie} (zr_n_mapa par), wejscie po masce zr_maska (0 = bez maski).
+    const uint8_t *zr_mapa;
+    uint8_t  zr_n_mapa;
+    uint8_t  zr_maska;
+    // KOPIA/MAPA: true = gdy zrodla brak albo jest nieswieze, pole = `param` i ramka NIE jest wstrzymywana
+    // (jak stary tlumacz: 425.B0/B1 = ..FE zanim 0x381 jest wazne). false = ramka czeka na zrodlo.
+    bool     zr_zastepcza;
 } zl_pole_t;
 
 enum { ZL_LIM_BRAK = 0, ZL_LIM_REGEN, ZL_LIM_ROZLAD };

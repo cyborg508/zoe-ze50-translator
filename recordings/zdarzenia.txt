@@ -1,0 +1,1038 @@
+---------- --:--:--  t=8.710  CFG brak zoe.cfg - zapisany wzor z wartosciami domyslnymi
+---------- --:--:--  t=8.816  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=0
+---------- --:--:--  t=8.824  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=8.825  WIFI wylaczone (puste wifi_ssid w zoe.cfg)
+---------- --:--:--  t=0.126  BOOT fw=0.1.1 reset=inny karta=tak biurko=0
+---------- --:--:--  t=0.134  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.136  WIFI wylaczone (puste wifi_ssid w zoe.cfg)
+---------- --:--:--  t=0.372  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=0
+---------- --:--:--  t=0.381  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=14.569  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-20 22:29:26  t=16.063  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.372  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=0
+---------- --:--:--  t=0.380  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.419  WIFI polaczone, strona: http://192.168.0.190/
+---------- --:--:--  t=0.371  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=0
+---------- --:--:--  t=0.380  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.126  BOOT fw=0.1.1 reset=inny karta=tak biurko=0
+---------- --:--:--  t=0.134  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.879  WIFI polaczone, strona: http://192.168.0.190/
+---------- --:--:--  t=39.801  START s00001 kl15=0 plik=tak
+---------- --:--:--  t=39.811  BUDZENIE start (0x423) nr=1
+---------- --:--:--  t=44.768  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+---------- --:--:--  t=48.768  BUDZENIE koniec (brak 0x423) lbc=brak tlum_bms=brak auto_bat=brak
+---------- --:--:--  t=60.008  STAT auto=23105 bms=23105 utracone=0/0 szczyt=248/247 bledy=73/73 stan=0/0
+---------- --:--:--  t=75.768  STOP s00001 cisza czas=36s auto=23091 bms=23091 utracone=0/0 MB=1.7 czesci=1
+---------- --:--:--  t=0.372  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=1
+---------- --:--:--  t=0.381  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.390  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.389  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 15:11:59  t=6.578  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.452  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=1
+---------- --:--:--  t=0.459  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.467  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.169  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 15:14:32  t=7.510  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.372  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=1
+---------- --:--:--  t=0.379  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.387  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=27.999  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 15:18:44  t=29.113  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.126  BOOT fw=0.1.1 reset=inny karta=tak biurko=1
+---------- --:--:--  t=0.133  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.143  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=2.659  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 15:19:27  t=5.331  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.372  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=0
+---------- --:--:--  t=0.384  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.099  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 15:26:28  t=6.801  CZAS zsynchronizowany z NTP
+2026-11-21 15:26:34  t=13.431  START s00002_20261121-1526 kl15=0 plik=tak
+2026-11-21 15:26:34  t=13.440  BUDZENIE start (0x423) nr=1
+2026-11-21 15:26:37  t=15.799  SD karta zamontowana ponownie
+2026-11-21 15:26:39  t=18.399  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+2026-11-21 15:26:43  t=22.409  BUDZENIE koniec (brak 0x423) lbc=brak tlum_bms=brak auto_bat=brak
+2026-11-21 15:27:10  t=49.409  STOP s00002_20261121-1526 cisza czas=36s auto=23155 bms=23155 utracone=0/0 MB=1.7 czesci=2
+---------- --:--:--  t=0.373  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=0
+---------- --:--:--  t=0.381  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.039  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 15:44:11  t=4.550  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.373  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=1
+---------- --:--:--  t=0.381  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.388  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=10.319  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 15:48:10  t=12.132  CZAS zsynchronizowany z NTP
+2026-11-21 15:48:17  t=18.901  START s00003_20261121-1548 kl15=0 plik=tak
+2026-11-21 15:48:17  t=18.912  BUDZENIE start (0x423) nr=1
+2026-11-21 15:48:22  t=23.859  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+2026-11-21 15:48:25  t=26.859  BUDZENIE koniec (brak 0x423) lbc=brak tlum_bms=brak auto_bat=brak
+2026-11-21 15:48:33  t=34.719  BUDZENIE start (0x423) nr=2
+2026-11-21 15:48:38  t=39.719  BUDZENIE OK lbc=807ms tlum_bms=604ms auto_bat=910ms
+2026-11-21 15:48:48  t=49.719  BUDZENIE koniec (brak 0x423) lbc=807ms tlum_bms=604ms auto_bat=910ms
+2026-11-21 15:48:58  t=60.009  STAT auto=2498 bms=2498 utracone=0/0 szczyt=17/17 bledy=0/0 stan=0/0
+2026-11-21 15:49:15  t=76.729  STOP s00003_20261121-1548 cisza czas=57s auto=2497 bms=2497 utracone=0/0 MB=0.2 czesci=1
+---------- --:--:--  t=0.402  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=1
+---------- --:--:--  t=0.409  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.416  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.049  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-21 21:52:54  t=78.351  CZAS zsynchronizowany z NTP
+2026-11-21 21:53:16  t=99.909  S1 NASZ - nieobslugiwane w tej wersji, zostaje przelot
+2026-11-21 21:53:17  t=101.428  S1 NAGRYWARKA
+2026-11-21 21:53:18  t=101.808  S1 NASZ - nieobslugiwane w tej wersji, zostaje przelot
+2026-11-21 21:53:18  t=102.059  S1 NAGRYWARKA
+2026-11-21 21:53:21  t=105.318  S1 NASZ - nieobslugiwane w tej wersji, zostaje przelot
+2026-11-21 21:53:21  t=105.558  S1 NAGRYWARKA
+2026-11-21 21:53:21  t=105.758  S1 NASZ - nieobslugiwane w tej wersji, zostaje przelot
+2026-11-21 21:53:22  t=106.098  S1 NAGRYWARKA
+2026-11-21 21:53:24  t=108.608  S1 NASZ - nieobslugiwane w tej wersji, zostaje przelot
+2026-11-21 21:53:27  t=110.938  S1 NAGRYWARKA
+2026-11-21 21:53:31  t=115.428  S1 NASZ - nieobslugiwane w tej wersji, zostaje przelot
+2026-11-21 21:53:33  t=117.468  S1 NAGRYWARKA
+2026-11-21 21:53:37  t=121.059  S1 NASZ - nieobslugiwane w tej wersji, zostaje przelot
+2026-11-21 21:53:39  t=123.318  S1 NAGRYWARKA
+---------- --:--:--  t=0.382  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=1
+---------- --:--:--  t=0.391  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.399  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=3.149  WIFI polaczone, strona: http://192.168.0.190/
+2026-11-22 11:42:05  t=7.620  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.373  BOOT fw=0.1.1 reset=zasilanie karta=tak biurko=1
+---------- --:--:--  t=0.379  UWAGA tryb biurkowy: AUTO potwierdza ramki przez 30 min. W aucie ustaw biurko = 0
+---------- --:--:--  t=0.389  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=2.899  WIFI polaczone, strona: http://192.168.0.190/
+---------- --:--:--  t=0.385  CFG zaimportowano z karty (wersja 0); siec/CAN po restarcie
+---------- --:--:--  t=0.386  KARTA zamontowana
+---------- --:--:--  t=0.396  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.399  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.600  WIFI radio wlaczone
+---------- --:--:--  t=2.990  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-04 20:32:53  t=3.758  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.384  KARTA zamontowana
+---------- --:--:--  t=0.392  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.393  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.595  WIFI radio wlaczone
+---------- --:--:--  t=2.647  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+---------- --:--:--  t=0.162  KARTA zamontowana
+---------- --:--:--  t=0.170  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.171  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.374  WIFI radio wlaczone
+---------- --:--:--  t=2.566  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-04 20:34:13  t=33.134  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.384  KARTA zamontowana
+---------- --:--:--  t=0.392  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.393  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.595  WIFI radio wlaczone
+---------- --:--:--  t=3.075  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-04 20:56:42  t=3.576  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.463  KARTA zamontowana
+---------- --:--:--  t=0.471  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.472  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.675  WIFI radio wlaczone
+---------- --:--:--  t=22.925  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+---------- --:--:--  t=56.962  BUDZENIE start (0x423) nr=1
+---------- --:--:--  t=57.006  START s00004 kl15=0 plik=tak
+---------- --:--:--  t=57.571  NIEZNANE ID od auta 373
+---------- --:--:--  t=57.572  NIEZNANE ID od auta 375
+---------- --:--:--  t=57.572  NIEZNANE ID od auta 376
+---------- --:--:--  t=57.572  NIEZNANE ID od auta 0EE
+---------- --:--:--  t=57.766  NIEZNANE ID od auta 0F8
+---------- --:--:--  t=60.005  STAT auto=457 bms=457 utracone=0/0 szczyt=3/3 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/32 tx=0/0 op_sr=0us op_m
+---------- --:--:--  t=61.971  BUDZENIE OK lbc=803ms tlum_bms=609ms auto_bat=904ms
+---------- --:--:--  t=71.970  BUDZENIE koniec (brak 0x423) lbc=803ms tlum_bms=609ms auto_bat=904ms
+---------- --:--:--  t=98.964  STOP s00004 cisza czas=42s auto=2245 bms=2245 utracone=0/0 MB=0.2 czesci=1
+2026-12-05 07:54:29  t=100.095  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.162  KARTA zamontowana
+---------- --:--:--  t=0.170  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.171  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.376  WIFI radio wlaczone
+---------- --:--:--  t=2.630  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 07:56:20  t=7.465  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.162  KARTA zamontowana
+---------- --:--:--  t=0.172  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.173  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.373  WIFI radio wlaczone
+---------- --:--:--  t=22.546  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 08:00:02  t=26.768  CZAS zsynchronizowany z NTP
+2026-12-05 08:00:06  t=29.917  CFG zapisana z WWW, wersja 1
+---------- --:--:--  t=0.153  KARTA zamontowana
+---------- --:--:--  t=0.161  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.162  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.364  WIFI radio wlaczone
+---------- --:--:--  t=2.714  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 08:00:18  t=6.627  CZAS zsynchronizowany z NTP
+2026-12-05 08:00:34  t=22.603  BUDZENIE start (0x423) nr=1
+2026-12-05 08:00:34  t=22.653  START s00005_20261205-0800 kl15=0 plik=tak
+2026-12-05 08:00:39  t=27.612  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+2026-12-05 08:00:39  t=27.612  BUDZENIE koniec (brak 0x423) lbc=brak tlum_bms=brak auto_bat=brak
+2026-12-05 08:01:06  t=54.607  STOP s00005_20261205-0800 cisza czas=32s auto=7650 bms=7650 utracone=0/0 MB=0.6 czesci=1
+2026-12-05 08:06:06  t=354.657  WIFI radio wylaczone (auto spi 5 min)
+---------- --:--:--  t=0.154  KARTA zamontowana
+---------- --:--:--  t=0.162  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.164  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.365  WIFI radio wlaczone
+---------- --:--:--  t=9.866  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+---------- --:--:--  t=0.154  KARTA zamontowana
+---------- --:--:--  t=0.162  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.164  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.366  WIFI radio wlaczone
+---------- --:--:--  t=2.751  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 08:10:30  t=35.153  CZAS zsynchronizowany z NTP
+2026-12-05 08:11:23  t=87.378  OTA start, 1374016 bajtow
+2026-12-05 08:11:27  t=91.841  OTA OK - restart na nowy firmware
+---------- --:--:--  t=0.194  KARTA zamontowana
+---------- --:--:--  t=0.219  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.221  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.427  WIFI radio wlaczone
+---------- --:--:--  t=2.822  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 08:11:35  t=4.566  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.471  KARTA zamontowana
+---------- --:--:--  t=0.478  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.480  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.682  WIFI radio wlaczone
+---------- --:--:--  t=3.068  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 08:15:36  t=5.681  CZAS zsynchronizowany z NTP
+2026-12-05 08:15:58  t=27.572  S1 NASZ
+2026-12-05 08:15:58  t=27.573  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-05 08:16:00  t=29.064  S1 NAGRYWARKA
+2026-12-05 08:16:01  t=29.874  S1 NASZ
+2026-12-05 08:16:01  t=29.875  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-05 08:16:01  t=30.056  NADAWANIE auto=1 budzenie_bms=0 uds=0
+2026-12-05 08:16:01  t=30.057  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-05 08:16:03  t=32.417  S1 NAGRYWARKA
+2026-12-05 08:16:03  t=32.418  NADAWANIE auto=0 budzenie_bms=0 uds=0
+2026-12-05 08:16:03  t=32.510  TRYB NAGRYWARKA - przelot fabryczny
+2026-12-05 08:16:05  t=34.420  S1 NASZ
+2026-12-05 08:16:05  t=34.471  NADAWANIE auto=1 budzenie_bms=0 uds=0
+2026-12-05 08:16:05  t=34.472  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-05 08:16:07  t=36.512  S1 NAGRYWARKA
+2026-12-05 08:16:07  t=36.513  NADAWANIE auto=0 budzenie_bms=0 uds=0
+2026-12-05 08:16:07  t=36.605  TRYB NAGRYWARKA - przelot fabryczny
+2026-12-05 08:16:48  t=77.297  KL15 ZAL
+2026-12-05 08:16:48  t=77.346  START s00006_20261205-0816 kl15=1 plik=tak
+2026-12-05 08:16:51  t=80.346  KL15 wyl
+2026-12-05 08:16:52  t=81.356  KL15 ZAL
+2026-12-05 08:16:53  t=82.566  KL15 wyl
+2026-12-05 08:16:54  t=82.996  KL15 ZAL
+2026-12-05 08:16:55  t=83.977  KL15 wyl
+2026-12-05 08:16:55  t=84.137  KL15 ZAL
+2026-12-05 08:16:56  t=85.277  KL15 wyl
+2026-12-05 08:16:56  t=85.497  KL15 ZAL
+2026-12-05 08:16:56  t=85.697  KL15 wyl
+2026-12-05 08:16:57  t=86.377  KL15 ZAL
+2026-12-05 08:16:58  t=87.397  KL15 wyl
+2026-12-05 08:16:58  t=87.467  KL15 ZAL
+2026-12-05 08:16:58  t=87.627  KL15 wyl
+2026-12-05 08:16:58  t=87.697  KL15 ZAL
+2026-12-05 08:17:00  t=89.147  KL15 wyl
+2026-12-05 08:17:04  t=93.467  KL15 ZAL
+2026-12-05 08:17:05  t=93.877  KL15 wyl
+2026-12-05 08:17:08  t=97.788  KL15 ZAL
+2026-12-05 08:17:31  t=120.010  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-05 08:17:40  t=129.160  KL15 wyl
+2026-12-05 08:17:43  t=132.570  KL15 ZAL
+2026-12-05 08:17:43  t=132.780  KL15 wyl
+2026-12-05 08:17:44  t=133.010  KL15 ZAL
+2026-12-05 08:17:44  t=133.430  KL15 wyl
+2026-12-05 08:17:44  t=133.790  KL15 ZAL
+2026-12-05 08:17:45  t=134.240  KL15 wyl
+2026-12-05 08:17:46  t=134.810  KL15 ZAL
+2026-12-05 08:17:46  t=135.040  KL15 wyl
+2026-12-05 08:17:46  t=135.140  KL15 ZAL
+2026-12-05 08:17:46  t=135.340  KL15 wyl
+2026-12-05 08:17:46  t=135.410  KL15 ZAL
+2026-12-05 08:17:46  t=135.460  KL15 wyl
+2026-12-05 08:17:47  t=136.801  KL15 ZAL
+2026-12-05 08:17:48  t=137.001  KL15 wyl
+2026-12-05 08:17:48  t=137.801  KL15 ZAL
+2026-12-05 08:18:05  t=154.671  KL15 wyl
+2026-12-05 08:18:31  t=180.011  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/1 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-05 08:18:35  t=184.682  STOP s00006_20261205-0816 cisza czas=107s auto=0 bms=0 utracone=0/0 MB=0.0 czesci=1
+2026-12-05 08:18:37  t=186.102  KL15 ZAL
+2026-12-05 08:18:37  t=186.151  START s00007_20261205-0818 kl15=1 plik=tak
+2026-12-05 08:18:37  t=186.394  KL15 wyl
+2026-12-05 08:18:37  t=186.454  KL15 ZAL
+2026-12-05 08:18:37  t=186.674  KL15 wyl
+2026-12-05 08:18:38  t=186.904  KL15 ZAL
+2026-12-05 08:18:42  t=191.094  KL15 wyl
+2026-12-05 08:19:12  t=221.098  STOP s00007_20261205-0818 cisza czas=34s auto=0 bms=0 utracone=0/0 MB=0.0 czesci=1
+---------- --:--:--  t=0.401  KARTA zamontowana
+---------- --:--:--  t=0.409  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.410  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.611  WIFI radio wlaczone
+---------- --:--:--  t=10.414  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 11:09:40  t=13.389  CZAS zsynchronizowany z NTP
+2026-12-05 11:10:36  t=68.989  KL15 ZAL
+2026-12-05 11:10:36  t=69.037  START s00008_20261205-1110 kl15=1 plik=tak
+2026-12-05 11:10:38  t=70.867  KL15 wyl
+2026-12-05 11:11:08  t=100.881  STOP s00008_20261205-1110 cisza czas=31s auto=0 bms=0 utracone=0/0 MB=0.0 czesci=1
+2026-12-05 11:12:19  t=172.647  ALARM przekaznik zalaczony bez polecenia (STAN=0 przy REL=0)
+2026-12-05 11:12:24  t=177.019  Przekaznik wrocil do przelotu
+---------- --:--:--  t=0.461  KARTA zamontowana
+---------- --:--:--  t=0.468  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.470  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.674  WIFI radio wlaczone
+---------- --:--:--  t=3.078  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-05 11:30:35  t=7.528  CZAS zsynchronizowany z NTP
+2026-12-05 11:33:12  t=164.096  KL15 ZAL
+2026-12-05 11:33:12  t=164.145  START s00009_20261205-1133 kl15=1 plik=tak
+2026-12-05 11:33:22  t=174.077  KL15 wyl
+2026-12-05 11:33:28  t=180.010  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=51/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0
+2026-12-05 11:33:43  t=195.361  KL15 ZAL
+2026-12-05 11:33:46  t=198.472  KL15 wyl
+2026-12-05 11:33:46  t=198.532  KL15 ZAL
+2026-12-05 11:33:46  t=198.712  KL15 wyl
+2026-12-05 11:33:46  t=198.852  KL15 ZAL
+2026-12-05 11:33:47  t=199.382  KL15 wyl
+2026-12-05 11:33:47  t=199.492  KL15 ZAL
+2026-12-05 11:33:47  t=199.573  KL15 wyl
+2026-12-05 11:33:47  t=199.813  KL15 ZAL
+2026-12-05 11:33:48  t=199.863  KL15 wyl
+2026-12-05 11:33:53  t=205.513  KL15 ZAL
+2026-12-05 11:33:54  t=205.883  KL15 wyl
+2026-12-05 11:33:54  t=206.113  KL15 ZAL
+2026-12-05 11:33:54  t=206.163  KL15 wyl
+2026-12-05 11:33:54  t=206.223  KL15 ZAL
+2026-12-05 11:33:54  t=206.543  KL15 wyl
+2026-12-05 11:33:55  t=206.933  KL15 ZAL
+2026-12-05 11:33:55  t=206.983  KL15 wyl
+2026-12-05 11:34:25  t=236.997  STOP s00009_20261205-1133 cisza czas=72s auto=0 bms=0 utracone=0/0 MB=0.0 czesci=1
+2026-12-05 11:38:55  t=507.033  WIFI radio wylaczone (auto spi 5 min)
+---------- --:--:--  t=0.471  KARTA zamontowana
+---------- --:--:--  t=0.478  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.480  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.681  WIFI radio wlaczone
+---------- --:--:--  t=3.087  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-06 13:52:50  t=3.700  CZAS zsynchronizowany z NTP
+2026-12-06 13:58:16  t=330.099  WIFI radio wylaczone (auto spi 5 min)
+---------- --:--:--  t=0.461  KARTA zamontowana
+---------- --:--:--  t=0.468  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.470  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.668  WIFI radio wlaczone
+---------- --:--:--  t=3.094  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-06 14:25:19  t=6.209  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.461  KARTA zamontowana
+---------- --:--:--  t=0.468  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.470  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.670  WIFI radio wlaczone
+---------- --:--:--  t=11.086  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-06 14:27:25  t=11.502  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.461  KARTA zamontowana
+---------- --:--:--  t=0.470  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.471  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.671  WIFI radio wlaczone
+---------- --:--:--  t=3.087  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-06 17:50:22  t=3.393  CZAS zsynchronizowany z NTP
+2026-12-06 17:50:32  t=13.278  S1 NASZ
+2026-12-06 17:50:32  t=13.279  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-06 17:50:36  t=16.969  S1 NAGRYWARKA
+2026-12-06 17:50:38  t=19.820  S1 NASZ
+2026-12-06 17:50:38  t=19.821  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-06 17:50:44  t=25.641  S1 NAGRYWARKA
+2026-12-06 17:50:48  t=29.171  S1 NASZ
+2026-12-06 17:50:48  t=29.172  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-06 17:50:49  t=30.053  NADAWANIE auto=1 budzenie_bms=0 uds=0
+2026-12-06 17:50:49  t=30.054  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-06 17:50:51  t=32.665  S1 NAGRYWARKA
+2026-12-06 17:50:51  t=32.666  NADAWANIE auto=0 budzenie_bms=0 uds=0
+2026-12-06 17:50:51  t=32.758  TRYB NAGRYWARKA - przelot fabryczny
+---------- --:--:--  t=0.461  KARTA zamontowana
+---------- --:--:--  t=0.468  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.470  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.480  START s00010 kl15=1 plik=tak
+---------- --:--:--  t=0.671  WIFI radio wlaczone
+---------- --:--:--  t=0.460  KARTA zamontowana
+---------- --:--:--  t=0.468  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.470  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.477  START s00011 kl15=1 plik=tak
+---------- --:--:--  t=0.671  WIFI radio wlaczone
+---------- --:--:--  t=10.421  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-06 18:00:18  t=14.347  CZAS zsynchronizowany z NTP
+2026-12-06 18:01:04  t=60.007  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:02:04  t=120.013  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:03:04  t=180.017  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:04:04  t=240.022  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:05:04  t=300.028  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:06:04  t=360.033  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:07:04  t=420.037  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:08:04  t=480.037  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:09:04  t=540.046  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:10:04  t=600.052  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:11:04  t=660.056  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:12:04  t=720.058  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:13:04  t=780.066  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:14:04  t=840.073  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:15:04  t=900.082  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:16:04  t=960.083  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:17:04  t=1020.091  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:18:04  t=1080.096  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:19:04  t=1140.098  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:20:04  t=1200.107  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:21:04  t=1260.111  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:22:04  t=1320.115  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:23:04  t=1380.115  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:24:04  t=1440.117  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+2026-12-06 18:25:04  t=1500.120  STAT auto=0 bms=0 utracone=0/0 szczyt=0/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/0 tx=0/0 op_sr=0us op_max=0u
+---------- --:--:--  t=0.471  KARTA zamontowana
+---------- --:--:--  t=0.479  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.480  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.481  NIEZNANE ID od auta 1A1
+---------- --:--:--  t=0.452  KARTA zamontowana
+---------- --:--:--  t=0.459  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.461  ZAKRES u_pak surowe=0xFFFF poza [0,500] - uciete
+---------- --:--:--  t=0.462  NIEZNANE ID od auta 157
+---------- --:--:--  t=0.466  NIEZNANE ID od auta 1C7
+---------- --:--:--  t=0.469  NIEZNANE ID od auta 1A1
+---------- --:--:--  t=0.473  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.491  START s00013 kl15=1 plik=tak
+---------- --:--:--  t=0.554  NIEZNANE ID od auta 4F7
+---------- --:--:--  t=0.557  NIEZNANE ID od auta 428
+---------- --:--:--  t=0.561  NIEZNANE ID od auta 42F
+---------- --:--:--  t=0.565  BUDZENIE start (0x423) nr=1
+---------- --:--:--  t=0.569  NIEZNANE ID od auta 419
+---------- --:--:--  t=0.573  NIEZNANE ID od auta 435
+---------- --:--:--  t=0.577  NIEZNANE ID od auta 511
+---------- --:--:--  t=0.581  ZAKRES u_ogn_max surowe=0xFFF poza [1000,5000] - uciete
+---------- --:--:--  t=0.588  ZAKRES u_ogn_min surowe=0xFFF poza [1000,5000] - uciete
+---------- --:--:--  t=0.743  WIFI radio wlaczone
+---------- --:--:--  t=2.107  NIEZNANE ID od auta 4AE
+---------- --:--:--  t=2.108  NIEZNANE ID od auta 659
+---------- --:--:--  t=2.108  NIEZNANE ID od auta 4AF
+---------- --:--:--  t=3.176  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+---------- --:--:--  t=5.520  BUDZENIE OK lbc=4ms tlum_bms=9ms auto_bat=110ms
+2026-12-06 19:02:23  t=6.398  CZAS zsynchronizowany z NTP
+2026-12-06 19:03:05  t=47.545  NIEZNANE ID od auta 500
+2026-12-06 19:03:11  t=54.390  DIAG auto pyta LBC ph1 (79B) - nie odpowiadamy (poza zakresem v1)
+2026-12-06 19:03:17  t=60.006  STAT auto=37099 bms=10461 utracone=0/0 szczyt=69/25 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=0u
+2026-12-06 19:04:17  t=120.008  STAT auto=75025 bms=20992 utracone=0/0 szczyt=69/25 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=0u
+2026-12-06 19:05:17  t=180.010  STAT auto=112766 bms=31528 utracone=0/0 szczyt=69/25 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=0
+2026-12-06 19:06:17  t=240.011  STAT auto=150090 bms=42065 utracone=0/0 szczyt=69/25 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=0
+2026-12-06 19:07:13  t=296.283  KL15 wyl
+2026-12-06 19:07:14  t=296.709  BUDZENIE koniec (brak 0x423) lbc=4ms tlum_bms=9ms auto_bat=110ms
+2026-12-06 19:07:17  t=300.019  STAT auto=183062 bms=51857 utracone=0/0 szczyt=69/25 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=0
+2026-12-06 19:07:43  t=326.291  STOP s00013 cisza czas=325s auto=183053 bms=51851 utracone=0/0 MB=8.3 czesci=1
+2026-12-06 19:10:27  t=490.402  KL15 ZAL
+2026-12-06 19:10:27  t=490.454  START s00014_20261206-1910 kl15=1 plik=tak
+2026-12-06 19:10:28  t=490.811  BUDZENIE start (0x423) nr=2
+2026-12-06 19:10:33  t=495.820  BUDZENIE OK lbc=81ms tlum_bms=11ms auto_bat=267ms
+2026-12-06 19:11:17  t=540.037  STAT auto=213915 bms=60593 utracone=0/0 szczyt=69/25 bledy=0/88 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=
+2026-12-06 19:12:17  t=600.045  STAT auto=251267 bms=71127 utracone=0/0 szczyt=69/25 bledy=0/88 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=
+2026-12-06 19:13:17  t=660.050  STAT auto=288588 bms=81664 utracone=0/0 szczyt=69/25 bledy=0/88 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr=
+2026-12-06 19:14:17  t=720.055  STAT auto=325917 bms=92190 utracone=0/0 szczyt=69/25 bledy=0/171 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_sr
+2026-12-06 19:15:17  t=780.063  STAT auto=363248 bms=102713 utracone=0/0 szczyt=69/25 bledy=0/238 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_s
+2026-12-06 19:16:17  t=840.063  STAT auto=400574 bms=113248 utracone=0/0 szczyt=69/25 bledy=0/238 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_s
+2026-12-06 19:17:17  t=900.066  STAT auto=437897 bms=123785 utracone=0/0 szczyt=69/25 bledy=0/238 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_s
+2026-12-06 19:18:17  t=960.069  STAT auto=475263 bms=134322 utracone=0/0 szczyt=69/25 bledy=0/238 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_s
+2026-12-06 19:19:17  t=1020.150  STAT auto=512633 bms=144867 utracone=0/0 szczyt=69/25 bledy=0/238 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_s
+2026-12-06 19:19:51  t=1053.626  KL15 wyl
+2026-12-06 19:19:51  t=1054.149  BUDZENIE koniec (brak 0x423) lbc=81ms tlum_bms=11ms auto_bat=267ms
+2026-12-06 19:20:17  t=1080.076  STAT auto=531442 bms=150668 utracone=0/0 szczyt=69/25 bledy=0/238 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_s
+2026-12-06 19:20:21  t=1083.640  STOP s00014_20261206-1910 cisza czas=593s auto=348380 bms=98811 utracone=0/0 MB=16.0 czesci=1
+2026-12-06 19:25:20  t=1383.354  WIFI radio wylaczone (auto spi 5 min)
+2026-12-06 20:03:12  t=3654.748  KL15 ZAL
+2026-12-06 20:03:12  t=3654.799  WIFI radio wlaczone
+2026-12-06 20:03:12  t=3654.808  START s00015_20261206-2003 kl15=1 plik=tak
+2026-12-06 20:03:12  t=3655.161  BUDZENIE start (0x423) nr=3
+2026-12-06 20:03:17  t=3660.123  STAT auto=534393 bms=151621 utracone=0/0 szczyt=69/25 bledy=0/326 stan=0/0 tryb=NAGRYWARKA log=0/97 tx=0/0 op_s
+2026-12-06 20:03:17  t=3660.170  BUDZENIE OK lbc=80ms tlum_bms=9ms auto_bat=266ms
+2026-12-06 20:03:26  t=3668.884  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-06 20:03:28  t=3671.004  KL15 wyl
+2026-12-06 20:03:29  t=3671.530  BUDZENIE koniec (brak 0x423) lbc=80ms tlum_bms=9ms auto_bat=266ms
+2026-12-06 20:03:50  t=3693.006  KL15 ZAL
+2026-12-06 20:03:50  t=3693.306  BUDZENIE start (0x423) nr=4
+2026-12-06 20:03:55  t=3698.310  BUDZENIE OK lbc=61ms tlum_bms=1ms auto_bat=271ms
+2026-12-06 20:04:17  t=3720.125  STAT auto=555677 bms=158164 utracone=0/0 szczyt=69/35 bledy=0/490 stan=0/0 tryb=NAGRYWARKA log=0/101 tx=0/0 op_
+2026-12-06 20:05:17  t=3780.128  STAT auto=592996 bms=168598 utracone=0/0 szczyt=69/35 bledy=0/1385 stan=0/0 tryb=NAGRYWARKA log=0/101 tx=0/0 op
+2026-12-06 20:06:17  t=3840.137  STAT auto=630324 bms=179119 utracone=0/0 szczyt=69/35 bledy=0/1457 stan=0/0 tryb=NAGRYWARKA log=0/101 tx=0/0 op
+2026-12-06 20:07:17  t=3900.145  STAT auto=667652 bms=189657 utracone=0/0 szczyt=69/35 bledy=0/1457 stan=0/0 tryb=NAGRYWARKA log=0/101 tx=0/0 op
+2026-12-06 20:08:11  t=3954.148  KL15 wyl
+2026-12-06 20:08:12  t=3954.560  BUDZENIE koniec (brak 0x423) lbc=61ms tlum_bms=1ms auto_bat=271ms
+2026-12-06 20:08:17  t=3960.151  STAT auto=699164 bms=199042 utracone=0/0 szczyt=69/35 bledy=0/1457 stan=0/0 tryb=NAGRYWARKA log=0/101 tx=0/0 op
+2026-12-06 20:08:41  t=3984.162  STOP s00015_20261206-2003 cisza czas=329s auto=167722 bms=48374 utracone=0/0 MB=7.9 czesci=1
+---------- --:--:--  t=10.395  SD karta zamontowana ponownie
+2026-12-08 22:43:32  t=11.738  CZAS zsynchronizowany z NTP
+---------- --:--:--  t=0.452  KARTA zamontowana
+---------- --:--:--  t=0.460  TLUMACZ gotowy, slownik v1 (2026-12-02), 18 sygnalow, 10 ramek
+---------- --:--:--  t=0.462  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.664  WIFI radio wlaczone
+---------- --:--:--  t=10.292  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-08 22:44:41  t=13.117  CZAS zsynchronizowany z NTP
+2026-12-08 22:45:15  t=47.642  OTA start, 1378464 bajtow
+2026-12-08 22:45:25  t=57.235  OTA OK - restart na nowy firmware
+---------- --:--:--  t=0.196  KARTA zamontowana
+---------- --:--:--  t=0.221  TLUMACZ gotowy, slownik v2 (2026-12-06), 19 sygnalow, 8 ramek
+---------- --:--:--  t=0.222  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.426  WIFI radio wlaczone
+---------- --:--:--  t=2.894  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-08 22:45:34  t=6.050  CZAS zsynchronizowany z NTP
+2026-12-08 22:46:05  t=37.773  CFG zapisana z WWW, wersja 2
+2026-12-08 22:46:09  t=41.358  RESTART z WWW
+---------- --:--:--  t=0.196  KARTA zamontowana
+---------- --:--:--  t=0.203  TLUMACZ gotowy, slownik v2 (2026-12-06), 19 sygnalow, 8 ramek
+---------- --:--:--  t=0.206  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.410  WIFI radio wlaczone
+---------- --:--:--  t=2.801  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-08 22:46:17  t=5.560  CZAS zsynchronizowany z NTP
+2026-12-08 22:47:12  t=60.588  S1 NASZ
+2026-12-08 22:47:12  t=60.639  NADAWANIE auto=1 budzenie_bms=1 uds=0
+2026-12-08 22:47:12  t=60.640  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-08 22:47:19  t=67.600  S1 NAGRYWARKA
+2026-12-08 22:47:19  t=67.601  NADAWANIE auto=0 budzenie_bms=0 uds=0
+2026-12-08 22:47:20  t=67.694  TRYB NAGRYWARKA - przelot fabryczny
+2026-12-08 22:47:25  t=72.674  S1 NASZ
+2026-12-08 22:47:25  t=72.726  NADAWANIE auto=1 budzenie_bms=1 uds=0
+2026-12-08 22:47:25  t=72.727  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-08 22:47:36  t=84.298  S1 NAGRYWARKA
+2026-12-08 22:47:36  t=84.299  NADAWANIE auto=0 budzenie_bms=0 uds=0
+2026-12-08 22:47:36  t=84.392  TRYB NAGRYWARKA - przelot fabryczny
+2026-12-08 22:47:49  t=97.354  S1 NASZ
+2026-12-08 22:47:49  t=97.405  NADAWANIE auto=1 budzenie_bms=1 uds=0
+2026-12-08 22:47:49  t=97.406  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-08 22:47:57  t=104.666  S1 NAGRYWARKA
+2026-12-08 22:47:57  t=104.667  NADAWANIE auto=0 budzenie_bms=0 uds=0
+2026-12-08 22:47:57  t=104.760  TRYB NAGRYWARKA - przelot fabryczny
+---------- --:--:--  t=0.472  KARTA zamontowana
+---------- --:--:--  t=0.479  TLUMACZ gotowy, slownik v2 (2026-12-06), 19 sygnalow, 8 ramek
+---------- --:--:--  t=0.482  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.491  START s00016 kl15=1 plik=tak
+---------- --:--:--  t=0.558  BUDZENIE start (0x423) nr=1
+---------- --:--:--  t=0.689  WIFI radio wlaczone
+---------- --:--:--  t=0.461  KARTA zamontowana
+---------- --:--:--  t=0.469  TLUMACZ gotowy, slownik v2 (2026-12-06), 19 sygnalow, 8 ramek
+---------- --:--:--  t=0.472  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.475  BUDZENIE start (0x423) nr=1
+---------- --:--:--  t=0.483  START s00017 kl15=1 plik=tak
+---------- --:--:--  t=0.682  WIFI radio wlaczone
+---------- --:--:--  t=3.080  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-10 22:12:38  t=5.063  CZAS zsynchronizowany z NTP
+2026-12-10 22:12:38  t=5.480  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+2026-12-10 22:13:33  t=60.003  STAT auto=29204 bms=0 utracone=0/0 szczyt=59/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/68 tx=0/0 op_sr=0us op_
+2026-12-10 22:14:33  t=120.010  STAT auto=58672 bms=0 utracone=0/0 szczyt=59/0 bledy=0/11 stan=0/0 tryb=NAGRYWARKA log=0/68 tx=0/0 op_sr=0us op
+2026-12-10 22:14:38  t=124.998  BUDZENIE spoznione lbc=124522ms tlum_bms=124353ms auto_bat=124379ms
+2026-12-10 22:14:38  t=125.013  ZAKRES u_ogn_max surowe=0xFFF poza [1000,5000] - uciete
+2026-12-10 22:14:38  t=125.014  ZAKRES u_ogn_min surowe=0xFFF poza [1000,5000] - uciete
+2026-12-10 22:15:33  t=180.018  STAT auto=95317 bms=9778 utracone=0/0 szczyt=59/2 bledy=0/12 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0us
+2026-12-10 22:16:08  t=215.083  S1 NASZ
+2026-12-10 22:16:08  t=215.083  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-10 22:16:33  t=240.024  STAT auto=130553 bms=17828 utracone=0/0 szczyt=59/2 bledy=0/72 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 22:17:19  t=285.962  S1 NAGRYWARKA
+2026-12-10 22:17:33  t=300.028  STAT auto=164541 bms=23902 utracone=0/0 szczyt=59/2 bledy=0/73 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 22:17:58  t=325.209  S1 NASZ
+2026-12-10 22:17:58  t=325.210  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-10 22:18:33  t=360.030  STAT auto=201865 bms=34439 utracone=0/0 szczyt=59/3 bledy=0/73 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 22:19:33  t=420.032  STAT auto=239187 bms=44975 utracone=0/0 szczyt=59/3 bledy=0/73 stan=0/0 tryb=NAGRYWARKA log=0/79 tx=0/0 op_sr=0
+2026-12-10 22:20:33  t=480.035  STAT auto=276511 bms=55508 utracone=0/0 szczyt=59/3 bledy=0/73 stan=0/0 tryb=NAGRYWARKA log=0/79 tx=0/0 op_sr=0
+2026-12-10 22:20:55  t=502.546  KL15 wyl
+2026-12-10 22:20:56  t=503.069  BUDZENIE koniec (brak 0x423) lbc=124522ms tlum_bms=124353ms auto_bat=124379ms
+2026-12-10 22:21:14  t=521.245  S1 NAGRYWARKA
+2026-12-10 22:21:18  t=525.205  S1 NASZ
+2026-12-10 22:21:18  t=525.206  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-10 22:21:25  t=532.268  NADAWANIE auto=1 budzenie_bms=1 uds=0
+2026-12-10 22:21:25  t=532.268  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-10 22:21:25  t=532.561  STOP s00017 cisza czas=532s auto=288498 bms=59375 utracone=0/0 MB=12.3 czesci=1
+2026-12-10 22:21:36  t=542.958  KL15 ZAL
+2026-12-10 22:21:36  t=543.012  START s00018_20261210-2221 kl15=1 plik=tak
+2026-12-10 22:21:36  t=543.368  BUDZENIE start (0x423) nr=2
+2026-12-10 22:21:41  t=548.370  BUDZENIE OK lbc=116ms tlum_bms=brak auto_bat=brak
+2026-12-10 22:22:33  t=600.114  STAT auto=316543 bms=68761 utracone=0/0 szczyt=59/3 bledy=11/73 stan=0/0 tryb=NASZ log=0/79 tx=7361/565 op_sr=4
+2026-12-10 22:23:26  t=653.811  DIAG auto pyta LBC ph1 (79B) - nie odpowiadamy (poza zakresem v1)
+2026-12-10 22:23:33  t=660.048  STAT auto=346574 bms=78684 utracone=0/0 szczyt=59/3 bledy=41/73 stan=0/0 tryb=NASZ log=0/81 tx=15226/1165 op_sr
+2026-12-10 22:24:33  t=720.055  STAT auto=376253 bms=88621 utracone=0/0 szczyt=59/3 bledy=92/73 stan=0/0 tryb=NASZ log=0/81 tx=23088/1765 op_sr
+2026-12-10 22:25:33  t=780.060  STAT auto=405720 bms=98557 utracone=0/0 szczyt=59/3 bledy=93/73 stan=0/0 tryb=NASZ log=0/81 tx=30953/2366 op_sr
+2026-12-10 22:26:33  t=840.068  STAT auto=435186 bms=108494 utracone=0/0 szczyt=59/3 bledy=97/73 stan=0/0 tryb=NASZ log=0/81 tx=38819/2966 op_s
+2026-12-10 22:27:33  t=900.072  STAT auto=464668 bms=118428 utracone=0/0 szczyt=59/3 bledy=128/73 stan=0/0 tryb=NASZ log=0/81 tx=46683/3566 op_
+2026-12-10 22:28:17  t=944.432  S1 NAGRYWARKA
+2026-12-10 22:28:17  t=944.433  TRYB zadanie S1=NAGRYWARKA czeka: auto nie spi
+2026-12-10 22:28:22  t=949.696  S1 NASZ
+2026-12-10 22:28:24  t=951.005  S1 NAGRYWARKA
+2026-12-10 22:28:24  t=951.006  TRYB zadanie S1=NAGRYWARKA czeka: auto nie spi
+2026-12-10 22:28:33  t=960.082  STAT auto=494135 bms=128365 utracone=0/0 szczyt=59/3 bledy=160/73 stan=0/0 tryb=NASZ log=0/81 tx=54549/4166 op_
+2026-12-10 22:28:53  t=980.554  S1 NASZ
+2026-12-10 22:29:33  t=1020.086  STAT auto=523918 bms=138302 utracone=0/0 szczyt=59/4 bledy=180/73 stan=0/0 tryb=NASZ log=0/81 tx=62414/4767 op_
+2026-12-10 22:30:33  t=1080.088  STAT auto=553981 bms=148235 utracone=0/0 szczyt=59/4 bledy=184/73 stan=0/0 tryb=NASZ log=0/81 tx=70283/5367 op_
+2026-12-10 22:30:46  t=1093.145  S1 NAGRYWARKA
+2026-12-10 22:30:46  t=1093.146  TRYB zadanie S1=NAGRYWARKA czeka: auto nie spi
+2026-12-10 22:31:33  t=1140.094  STAT auto=583541 bms=158171 utracone=0/0 szczyt=59/4 bledy=236/73 stan=0/0 tryb=NASZ log=0/81 tx=78146/5967 op_
+2026-12-10 22:32:33  t=1200.121  STAT auto=613018 bms=168110 utracone=0/0 szczyt=59/4 bledy=241/73 stan=0/0 tryb=NASZ log=0/81 tx=86011/6567 op_
+2026-12-10 22:33:33  t=1260.125  STAT auto=642486 bms=178047 utracone=0/0 szczyt=59/4 bledy=266/73 stan=0/0 tryb=NASZ log=0/81 tx=93879/7168 op_
+2026-12-10 22:34:33  t=1320.126  STAT auto=671950 bms=187982 utracone=0/0 szczyt=59/4 bledy=284/73 stan=0/0 tryb=NASZ log=0/81 tx=101742/7768 op
+2026-12-10 22:35:33  t=1380.131  STAT auto=701413 bms=197917 utracone=0/0 szczyt=59/4 bledy=329/73 stan=0/0 tryb=NASZ log=0/81 tx=109607/8368 op
+2026-12-10 22:36:33  t=1440.138  STAT auto=730881 bms=207854 utracone=0/0 szczyt=59/4 bledy=333/73 stan=0/0 tryb=NASZ log=0/81 tx=117407/8963 op
+2026-12-10 22:37:33  t=1500.139  STAT auto=760344 bms=217790 utracone=0/0 szczyt=59/4 bledy=363/73 stan=0/0 tryb=NASZ log=0/81 tx=125269/9564 op
+2026-12-10 22:38:33  t=1560.144  STAT auto=789811 bms=227725 utracone=0/0 szczyt=59/4 bledy=392/73 stan=0/0 tryb=NASZ log=0/81 tx=133137/10164 o
+2026-12-10 22:39:33  t=1620.151  STAT auto=819278 bms=237661 utracone=0/0 szczyt=59/4 bledy=462/73 stan=0/0 tryb=NASZ log=0/81 tx=141003/10764 o
+2026-12-10 22:40:33  t=1680.158  STAT auto=848744 bms=247598 utracone=0/0 szczyt=59/4 bledy=493/73 stan=0/0 tryb=NASZ log=0/81 tx=148864/11364 o
+2026-12-10 22:41:33  t=1740.224  STAT auto=878241 bms=257542 utracone=0/0 szczyt=59/4 bledy=505/73 stan=0/0 tryb=NASZ log=0/81 tx=156729/11964 o
+2026-12-10 22:42:33  t=1800.228  STAT auto=907707 bms=267479 utracone=0/0 szczyt=59/4 bledy=524/73 stan=0/0 tryb=NASZ log=0/85 tx=164594/12564 o
+2026-12-10 22:43:33  t=1860.235  STAT auto=937367 bms=277416 utracone=0/0 szczyt=59/4 bledy=607/217 stan=0/2 tryb=NASZ log=0/85 tx=172456/13165 
+2026-12-10 22:44:33  t=1920.291  STAT auto=966972 bms=287356 utracone=0/0 szczyt=59/4 bledy=656/724 stan=0/1 tryb=NASZ log=0/85 tx=180324/13765 
+2026-12-10 22:45:33  t=1980.300  STAT auto=996439 bms=297293 utracone=0/0 szczyt=59/4 bledy=665/724 stan=0/1 tryb=NASZ log=0/85 tx=188189/14365 
+2026-12-10 22:46:33  t=2040.303  STAT auto=1025905 bms=307223 utracone=0/0 szczyt=59/4 bledy=720/724 stan=0/1 tryb=NASZ log=0/85 tx=196051/14965
+2026-12-10 22:47:33  t=2100.308  STAT auto=1055372 bms=317159 utracone=0/0 szczyt=59/4 bledy=741/735 stan=0/1 tryb=NASZ log=0/85 tx=203916/15565
+2026-12-10 22:48:33  t=2160.309  STAT auto=1084835 bms=327095 utracone=0/0 szczyt=59/4 bledy=754/735 stan=0/1 tryb=NASZ log=0/85 tx=211783/16166
+2026-12-10 22:49:33  t=2220.313  STAT auto=1114302 bms=337030 utracone=0/0 szczyt=59/4 bledy=787/736 stan=0/1 tryb=NASZ log=0/85 tx=219649/16766
+2026-12-10 22:50:33  t=2280.322  STAT auto=1143770 bms=346966 utracone=0/0 szczyt=59/4 bledy=829/736 stan=0/1 tryb=NASZ log=0/85 tx=227510/17366
+2026-12-10 22:51:33  t=2340.331  STAT auto=1173234 bms=356904 utracone=0/0 szczyt=59/4 bledy=838/736 stan=0/1 tryb=NASZ log=0/85 tx=235375/17966
+2026-12-10 22:52:33  t=2400.336  STAT auto=1202700 bms=366840 utracone=0/0 szczyt=59/4 bledy=854/736 stan=0/1 tryb=NASZ log=0/85 tx=243239/18566
+---------- --:--:--  t=0.482  KARTA zamontowana
+---------- --:--:--  t=0.490  TLUMACZ gotowy, slownik v2 (2026-12-06), 19 sygnalow, 8 ramek
+---------- --:--:--  t=0.492  WEJSCIA kl15=0 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.693  WIFI radio wlaczone
+---------- --:--:--  t=3.006  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-10 22:52:48  t=7.284  CZAS zsynchronizowany z NTP
+2026-12-10 22:52:50  t=9.644  KL15 ZAL
+2026-12-10 22:52:50  t=9.700  START s00019_20261210-2252 kl15=1 plik=tak
+2026-12-10 22:52:50  t=10.051  BUDZENIE start (0x423) nr=1
+2026-12-10 22:52:55  t=15.060  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+2026-12-10 22:53:40  t=60.005  STAT auto=24475 bms=0 utracone=0/0 szczyt=3/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/40 tx=0/0 op_sr=0us op_m
+2026-12-10 22:54:40  t=120.014  STAT auto=53944 bms=0 utracone=0/0 szczyt=5/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/40 tx=0/0 op_sr=0us op_m
+2026-12-10 22:55:40  t=180.014  STAT auto=82575 bms=0 utracone=0/0 szczyt=5/0 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/47 tx=0/0 op_sr=0us op_m
+2026-12-10 22:55:42  t=181.484  KL15 wyl
+2026-12-10 22:55:42  t=182.010  BUDZENIE koniec (brak 0x423) lbc=brak tlum_bms=brak auto_bat=brak
+2026-12-10 22:56:12  t=211.486  STOP s00019_20261210-2252 cisza czas=201s auto=82575 bms=0 utracone=0/0 MB=2.9 czesci=1
+2026-12-10 22:58:45  t=364.621  KL15 ZAL
+2026-12-10 22:58:45  t=364.676  START s00020_20261210-2258 kl15=1 plik=tak
+2026-12-10 22:58:45  t=365.035  BUDZENIE start (0x423) nr=2
+2026-12-10 22:58:50  t=370.040  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+2026-12-10 22:59:04  t=383.837  S1 NASZ
+2026-12-10 22:59:04  t=383.837  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-10 22:59:11  t=390.426  S1 NAGRYWARKA
+2026-12-10 22:59:30  t=409.117  BUDZENIE spoznione lbc=44082ms tlum_bms=43964ms auto_bat=43989ms
+2026-12-10 22:59:30  t=409.133  ZAKRES u_ogn_max surowe=0xFFF poza [1000,5000] - uciete
+2026-12-10 22:59:30  t=409.133  ZAKRES u_ogn_min surowe=0xFFF poza [1000,5000] - uciete
+2026-12-10 22:59:40  t=420.032  STAT auto=110435 bms=1661 utracone=0/0 szczyt=5/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/68 tx=0/0 op_sr=0u
+2026-12-10 23:00:10  t=449.663  DIAG auto pyta LBC ph1 (79B) - nie odpowiadamy (poza zakresem v1)
+2026-12-10 23:00:40  t=480.094  STAT auto=148135 bms=12205 utracone=0/0 szczyt=5/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 23:01:40  t=540.101  STAT auto=186060 bms=22743 utracone=0/0 szczyt=5/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 23:02:40  t=600.105  STAT auto=223987 bms=33276 utracone=0/0 szczyt=5/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 23:03:40  t=660.106  STAT auto=261908 bms=43813 utracone=0/0 szczyt=5/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 23:04:41  t=720.143  STAT auto=299856 bms=54353 utracone=0/0 szczyt=5/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/78 tx=0/0 op_sr=0
+2026-12-10 23:05:41  t=780.152  STAT auto=337783 bms=64890 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=0
+2026-12-10 23:06:41  t=840.155  STAT auto=375707 bms=75425 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=0
+2026-12-10 23:07:41  t=900.163  STAT auto=413633 bms=85958 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=0
+2026-12-10 23:08:41  t=960.172  STAT auto=451564 bms=96496 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=0
+2026-12-10 23:09:41  t=1020.173  STAT auto=489488 bms=107033 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-10 23:10:41  t=1080.179  STAT auto=527414 bms=117568 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-10 23:11:16  t=1115.815  S1 NASZ
+2026-12-10 23:11:16  t=1115.816  TRYB zadanie S1=NASZ czeka: auto nie spi
+2026-12-10 23:11:41  t=1140.198  STAT auto=564872 bms=128103 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/140 tx=0/0 op_sr
+2026-12-10 23:12:41  t=1200.205  STAT auto=602201 bms=138641 utracone=0/0 szczyt=6/3 bledy=0/153 stan=0/0 tryb=NAGRYWARKA log=0/140 tx=0/0 op_sr
+2026-12-10 23:13:03  t=1222.938  KL15 wyl
+2026-12-10 23:13:04  t=1223.360  BUDZENIE koniec (brak 0x423) lbc=44082ms tlum_bms=43964ms auto_bat=43989ms
+2026-12-10 23:13:33  t=1252.550  NADAWANIE auto=1 budzenie_bms=1 uds=0
+2026-12-10 23:13:33  t=1252.550  TRYB NASZ - stary tlumacz odciety, nadajemy
+2026-12-10 23:13:33  t=1252.952  STOP s00020_20261210-2258 cisza czas=888s auto=531728 bms=142526 utracone=0/0 MB=24.2 czesci=1
+2026-12-10 23:13:42  t=1261.283  KL15 ZAL
+2026-12-10 23:13:42  t=1261.338  START s00021_20261210-2313 kl15=1 plik=tak
+2026-12-10 23:13:42  t=1261.690  BUDZENIE start (0x423) nr=3
+2026-12-10 23:13:47  t=1266.690  BUDZENIE OK lbc=114ms tlum_bms=brak auto_bat=brak
+2026-12-10 23:14:13  t=1292.938  S1 NAGRYWARKA
+2026-12-10 23:14:13  t=1292.939  TRYB zadanie S1=NAGRYWARKA czeka: auto nie spi
+---------- --:--:--  t=0.493  KARTA zamontowana
+---------- --:--:--  t=0.501  TLUMACZ gotowy, slownik v2 (2026-12-06), 19 sygnalow, 8 ramek
+---------- --:--:--  t=0.503  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.515  START s00022 kl15=1 plik=tak
+---------- --:--:--  t=0.580  BUDZENIE start (0x423) nr=1
+---------- --:--:--  t=0.716  WIFI radio wlaczone
+---------- --:--:--  t=3.137  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+---------- --:--:--  t=5.561  BUDZENIE OK lbc=0ms tlum_bms=4ms auto_bat=4ms
+---------- --:--:--  t=60.009  STAT auto=37023 bms=10455 utracone=0/0 szczyt=72/22 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/99 tx=0/0 op_sr=0u
+2026-12-10 23:15:54  t=83.238  CZAS zsynchronizowany z NTP
+2026-12-10 23:16:31  t=120.010  STAT auto=74342 bms=20989 utracone=0/0 szczyt=72/22 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/99 tx=0/0 op_sr=0u
+2026-12-10 23:17:31  t=180.019  STAT auto=111672 bms=31525 utracone=0/0 szczyt=72/22 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/99 tx=0/0 op_sr=0
+2026-12-10 23:18:31  t=240.025  STAT auto=149002 bms=42062 utracone=0/0 szczyt=72/22 bledy=0/0 stan=0/0 tryb=NAGRYWARKA log=0/99 tx=0/0 op_sr=0
+---------- --:--:--  t=0.473  KARTA zamontowana
+---------- --:--:--  t=0.481  TLUMACZ gotowy, slownik v2 (2026-12-06), 19 sygnalow, 8 ramek
+---------- --:--:--  t=0.483  WEJSCIA kl15=1 s1=NAGRYWARKA styki=przelot
+---------- --:--:--  t=0.485  BUDZENIE start (0x423) nr=1
+---------- --:--:--  t=0.498  START s00023 kl15=1 plik=tak
+---------- --:--:--  t=0.695  WIFI radio wlaczone
+---------- --:--:--  t=5.491  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+---------- --:--:--  t=11.156  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+---------- --:--:--  t=12.599  BUDZENIE spoznione lbc=12113ms tlum_bms=11969ms auto_bat=11995ms
+---------- --:--:--  t=12.614  ZAKRES u_ogn_max surowe=0xFFF poza [1000,5000] - uciete
+---------- --:--:--  t=12.615  ZAKRES u_ogn_min surowe=0xFFF poza [1000,5000] - uciete
+2026-12-11 22:34:40  t=15.031  CZAS zsynchronizowany z NTP
+2026-12-11 22:35:25  t=60.005  STAT auto=35409 bms=8431 utracone=0/0 szczyt=57/2 bledy=0/1 stan=0/0 tryb=NAGRYWARKA log=0/76 tx=0/0 op_sr=0us 
+2026-12-11 22:36:25  t=120.009  STAT auto=72736 bms=18968 utracone=0/0 szczyt=57/2 bledy=0/1 stan=0/0 tryb=NAGRYWARKA log=0/76 tx=0/0 op_sr=0us
+2026-12-11 22:37:25  t=180.015  STAT auto=110060 bms=29506 utracone=0/0 szczyt=57/3 bledy=0/1 stan=0/0 tryb=NAGRYWARKA log=0/76 tx=0/0 op_sr=0u
+2026-12-11 22:38:08  t=223.056  DIAG auto pyta LBC ph1 (79B) - nie odpowiadamy (poza zakresem v1)
+2026-12-11 22:38:25  t=240.019  STAT auto=147384 bms=40028 utracone=0/0 szczyt=57/3 bledy=0/92 stan=0/0 tryb=NAGRYWARKA log=0/76 tx=0/0 op_sr=0
+2026-12-11 22:39:25  t=300.023  STAT auto=184712 bms=50551 utracone=0/0 szczyt=57/3 bledy=0/256 stan=0/0 tryb=NAGRYWARKA log=0/76 tx=0/0 op_sr=
+2026-12-11 22:40:25  t=360.030  STAT auto=222038 bms=61086 utracone=0/0 szczyt=57/3 bledy=0/276 stan=0/0 tryb=NAGRYWARKA log=0/77 tx=0/0 op_sr=
+2026-12-11 22:41:25  t=420.037  STAT auto=257848 bms=69910 utracone=0/0 szczyt=57/3 bledy=0/326 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-11 22:42:25  t=480.097  STAT auto=287342 bms=69910 utracone=0/0 szczyt=57/3 bledy=0/326 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-11 22:42:34  t=488.311  KL15 wyl
+2026-12-11 22:42:34  t=488.670  BUDZENIE koniec (brak 0x423) lbc=12113ms tlum_bms=11969ms auto_bat=11995ms
+2026-12-11 22:43:04  t=518.323  STOP s00023 cisza czas=517s auto=289723 bms=69910 utracone=0/0 MB=12.8 czesci=1
+2026-12-11 22:47:31  t=785.463  KL15 ZAL
+2026-12-11 22:47:31  t=785.520  START s00024_20261211-2247 kl15=1 plik=tak
+2026-12-11 22:47:31  t=785.867  BUDZENIE start (0x423) nr=2
+2026-12-11 22:47:36  t=790.871  ALARM bateria nie wstala po 5s: lbc=brak tlum_bms=brak auto_bat=brak
+2026-12-11 22:48:25  t=840.113  STAT auto=316312 bms=69910 utracone=0/0 szczyt=57/3 bledy=0/326 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-11 22:49:26  t=900.123  STAT auto=345780 bms=69910 utracone=0/0 szczyt=57/3 bledy=0/326 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-11 22:49:26  t=900.337  BUDZENIE spoznione lbc=114470ms tlum_bms=114346ms auto_bat=114372ms
+2026-12-11 22:50:26  t=960.129  STAT auto=383042 bms=80509 utracone=0/0 szczyt=57/3 bledy=0/348 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-11 22:51:26  t=1020.137  STAT auto=420373 bms=91044 utracone=0/0 szczyt=57/3 bledy=0/370 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr=
+2026-12-11 22:52:26  t=1080.138  STAT auto=457692 bms=101575 utracone=0/0 szczyt=57/3 bledy=0/391 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr
+2026-12-11 22:53:26  t=1140.212  STAT auto=495061 bms=112121 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr
+2026-12-11 22:54:26  t=1200.145  STAT auto=532344 bms=122646 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr
+2026-12-11 22:55:26  t=1260.184  STAT auto=569689 bms=133186 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/80 tx=0/0 op_sr
+2026-12-11 22:56:26  t=1320.192  STAT auto=607019 bms=143724 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 22:57:26  t=1380.195  STAT auto=644343 bms=154257 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 22:58:26  t=1440.202  STAT auto=681669 bms=164794 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 22:59:26  t=1500.274  STAT auto=719039 bms=175341 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:00:26  t=1560.217  STAT auto=756327 bms=185870 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:01:26  t=1620.221  STAT auto=793654 bms=196400 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:02:26  t=1680.238  STAT auto=830989 bms=206939 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:03:26  t=1740.245  STAT auto=868314 bms=217476 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:04:26  t=1800.254  STAT auto=905645 bms=228014 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:05:26  t=1860.261  STAT auto=942972 bms=238548 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:06:26  t=1920.326  STAT auto=980336 bms=249095 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/81 tx=0/0 op_sr
+2026-12-11 23:07:26  t=1980.327  STAT auto=1017660 bms=259629 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:08:26  t=2040.330  STAT auto=1054984 bms=270165 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:09:26  t=2100.394  STAT auto=1092351 bms=280710 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:10:26  t=2160.396  STAT auto=1129675 bms=291246 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:11:26  t=2220.396  STAT auto=1167000 bms=301783 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:12:26  t=2280.400  STAT auto=1204326 bms=312317 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:13:26  t=2340.409  STAT auto=1241657 bms=322853 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:14:26  t=2400.409  STAT auto=1278981 bms=333389 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/83 tx=0/0 op_s
+2026-12-11 23:15:26  t=2460.414  STAT auto=1316309 bms=343927 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/88 tx=0/0 op_s
+2026-12-11 23:16:26  t=2520.440  STAT auto=1353649 bms=354466 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/88 tx=0/0 op_s
+2026-12-11 23:17:26  t=2580.448  STAT auto=1390979 bms=365000 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/88 tx=0/0 op_s
+2026-12-11 23:18:26  t=2640.452  STAT auto=1428305 bms=375535 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/88 tx=0/0 op_s
+2026-12-11 23:19:26  t=2700.452  STAT auto=1465632 bms=386072 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/88 tx=0/0 op_s
+2026-12-11 23:20:26  t=2760.458  STAT auto=1502961 bms=396607 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/88 tx=0/0 op_s
+2026-12-11 23:21:26  t=2820.466  STAT auto=1540290 bms=407143 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/88 tx=0/0 op_s
+2026-12-11 23:22:26  t=2880.523  STAT auto=1577653 bms=417687 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:23:26  t=2940.529  STAT auto=1614982 bms=428223 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:24:26  t=3000.530  STAT auto=1652301 bms=438760 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:24:48  t=3022.405  CZESC s00024_20261211-2247 p2
+2026-12-11 23:25:26  t=3060.539  STAT auto=1689635 bms=449298 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:26:26  t=3120.602  STAT auto=1727001 bms=459842 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:27:26  t=3180.606  STAT auto=1764327 bms=470379 utracone=0/0 szczyt=57/3 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:28:26  t=3240.609  STAT auto=1801656 bms=480907 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:29:26  t=3300.617  STAT auto=1838986 bms=491444 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/112 tx=0/0 op_
+2026-12-11 23:30:26  t=3360.626  STAT auto=1876312 bms=501982 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/119 tx=0/0 op_
+2026-12-11 23:30:56  t=3390.419  SD karta zamontowana ponownie
+2026-12-11 23:31:26  t=3420.627  STAT auto=1913642 bms=512518 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:32:26  t=3480.627  STAT auto=1950968 bms=523053 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:33:26  t=3540.627  STAT auto=1988296 bms=533588 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:34:26  t=3600.634  STAT auto=2025624 bms=544126 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:35:26  t=3660.640  STAT auto=2062955 bms=554660 utracone=0/0 szczyt=57/4 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:36:26  t=3720.646  STAT auto=2100286 bms=565197 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:37:26  t=3780.650  STAT auto=2137611 bms=575734 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:38:26  t=3840.657  STAT auto=2174938 bms=586270 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:39:26  t=3900.659  STAT auto=2212268 bms=596803 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:40:26  t=3960.667  STAT auto=2249597 bms=607341 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:41:26  t=4020.670  STAT auto=2286925 bms=617878 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:42:26  t=4080.675  STAT auto=2324255 bms=628412 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:43:26  t=4140.684  STAT auto=2361584 bms=638948 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:44:26  t=4200.684  STAT auto=2398913 bms=649485 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:45:26  t=4260.717  STAT auto=2436262 bms=660026 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:46:26  t=4320.722  STAT auto=2473589 bms=670563 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:47:26  t=4380.731  STAT auto=2510921 bms=681096 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:48:26  t=4440.737  STAT auto=2548253 bms=691632 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:49:26  t=4500.739  STAT auto=2585582 bms=702167 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:50:26  t=4560.743  STAT auto=2622905 bms=712704 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:51:26  t=4620.745  STAT auto=2660236 bms=723237 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:52:26  t=4680.770  STAT auto=2697578 bms=733777 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:53:26  t=4740.776  STAT auto=2734908 bms=744315 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:54:26  t=4800.779  STAT auto=2772237 bms=754852 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:55:26  t=4860.786  STAT auto=2809572 bms=765385 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:56:26  t=4920.834  STAT auto=2846924 bms=775929 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:57:26  t=4980.839  STAT auto=2884256 bms=786463 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:58:26  t=5040.841  STAT auto=2921583 bms=797000 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:59:26  t=5100.842  STAT auto=2958909 bms=807537 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/334 tx=0/0 op_
+2026-12-11 23:59:39  t=5113.770  SD karta zamontowana ponownie
+2026-12-12 00:00:26  t=5160.849  STAT auto=2996242 bms=818073 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:01:15  t=5209.567  CZESC s00024_20261211-2247 p5
+2026-12-12 00:01:26  t=5220.854  STAT auto=3033575 bms=828608 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:02:26  t=5280.857  STAT auto=3070902 bms=839145 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:03:26  t=5340.859  STAT auto=3108231 bms=849680 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:04:26  t=5400.897  STAT auto=3145583 bms=860223 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:05:26  t=5460.905  STAT auto=3182914 bms=870757 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:06:26  t=5520.908  STAT auto=3220242 bms=881293 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:07:26  t=5580.917  STAT auto=3257572 bms=891831 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:08:26  t=5640.950  STAT auto=3294925 bms=902372 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:09:26  t=5700.959  STAT auto=3332255 bms=912910 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:10:26  t=5760.967  STAT auto=3369587 bms=923439 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:11:26  t=5820.971  STAT auto=3406914 bms=933975 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:12:26  t=5880.978  STAT auto=3444244 bms=944513 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:13:26  t=5940.981  STAT auto=3481575 bms=955048 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:14:26  t=6000.986  STAT auto=3518906 bms=965582 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:15:26  t=6060.995  STAT auto=3556237 bms=976120 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:16:26  t=6121.021  STAT auto=3593582 bms=986660 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:17:26  t=6181.029  STAT auto=3630919 bms=997198 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op_
+2026-12-12 00:18:26  t=6241.039  STAT auto=3668249 bms=1007734 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:19:26  t=6301.045  STAT auto=3705581 bms=1018269 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:20:26  t=6361.049  STAT auto=3742914 bms=1028806 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:21:26  t=6421.051  STAT auto=3780243 bms=1039341 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:22:26  t=6481.053  STAT auto=3817567 bms=1049875 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:23:26  t=6541.053  STAT auto=3854897 bms=1060411 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:24:26  t=6601.057  STAT auto=3892228 bms=1070948 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:25:26  t=6661.064  STAT auto=3929556 bms=1081483 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:26:26  t=6721.066  STAT auto=3966888 bms=1092018 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:27:26  t=6781.075  STAT auto=4004222 bms=1102555 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:28:26  t=6841.080  STAT auto=4041553 bms=1113094 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:29:26  t=6901.087  STAT auto=4078885 bms=1123627 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:30:26  t=6961.089  STAT auto=4116216 bms=1134161 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:31:26  t=7021.100  STAT auto=4153546 bms=1144699 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:32:26  t=7081.105  STAT auto=4190878 bms=1155236 utracone=0/0 szczyt=57/8 bledy=0/401 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:33:26  t=7141.105  STAT auto=4228206 bms=1165768 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:34:26  t=7201.110  STAT auto=4265536 bms=1176305 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:35:26  t=7261.119  STAT auto=4302870 bms=1186842 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:36:26  t=7321.122  STAT auto=4340200 bms=1197379 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:37:26  t=7381.129  STAT auto=4377531 bms=1207913 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:37:42  t=7396.494  CZESC s00024_20261211-2247 p6
+2026-12-12 00:38:26  t=7441.133  STAT auto=4414861 bms=1218450 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:39:26  t=7501.134  STAT auto=4452193 bms=1228987 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:40:26  t=7561.143  STAT auto=4489524 bms=1239521 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:41:26  t=7621.152  STAT auto=4526856 bms=1250058 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:42:26  t=7681.161  STAT auto=4564192 bms=1260596 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:43:26  t=7741.169  STAT auto=4601525 bms=1271133 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:44:26  t=7801.175  STAT auto=4638856 bms=1281665 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:45:26  t=7861.184  STAT auto=4676190 bms=1292195 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:46:26  t=7921.193  STAT auto=4713524 bms=1302727 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:47:26  t=7981.195  STAT auto=4750852 bms=1313258 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:48:26  t=8041.195  STAT auto=4788180 bms=1323784 utracone=0/0 szczyt=57/8 bledy=0/402 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:49:26  t=8101.199  STAT auto=4825512 bms=1334319 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:50:26  t=8161.200  STAT auto=4862837 bms=1344855 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:51:26  t=8221.202  STAT auto=4900168 bms=1355392 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:52:26  t=8281.210  STAT auto=4937504 bms=1365926 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:53:26  t=8341.212  STAT auto=4974828 bms=1376463 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:54:26  t=8401.211  STAT auto=5012159 bms=1386999 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:55:26  t=8461.212  STAT auto=5049491 bms=1397533 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:56:26  t=8521.220  STAT auto=5086825 bms=1408070 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:57:26  t=8581.223  STAT auto=5124154 bms=1418607 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:58:26  t=8641.225  STAT auto=5161481 bms=1429144 utracone=0/0 szczyt=57/8 bledy=0/403 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 00:59:26  t=8701.227  STAT auto=5198812 bms=1439675 utracone=0/0 szczyt=57/8 bledy=0/413 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:00:26  t=8761.227  STAT auto=5236139 bms=1450212 utracone=0/0 szczyt=57/8 bledy=0/413 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:01:26  t=8821.229  STAT auto=5273469 bms=1460749 utracone=0/0 szczyt=57/8 bledy=0/413 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:02:26  t=8881.232  STAT auto=5310802 bms=1471282 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:03:26  t=8941.240  STAT auto=5348132 bms=1481819 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:04:26  t=9001.244  STAT auto=5385464 bms=1492355 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:05:26  t=9061.247  STAT auto=5422797 bms=1502892 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:06:26  t=9121.248  STAT auto=5460119 bms=1513423 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:07:26  t=9181.249  STAT auto=5497450 bms=1523960 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:08:26  t=9241.269  STAT auto=5534790 bms=1534499 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:09:26  t=9301.275  STAT auto=5572122 bms=1545035 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:10:26  t=9361.276  STAT auto=5609453 bms=1555568 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:11:26  t=9421.278  STAT auto=5646783 bms=1566105 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:12:26  t=9481.295  STAT auto=5684121 bms=1576644 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:13:26  t=9541.303  STAT auto=5721456 bms=1587182 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:14:09  t=9583.375  CZESC s00024_20261211-2247 p7
+2026-12-12 01:14:26  t=9601.305  STAT auto=5758785 bms=1597714 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:15:26  t=9661.314  STAT auto=5796119 bms=1608251 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:16:26  t=9721.314  STAT auto=5833443 bms=1618788 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:17:26  t=9781.322  STAT auto=5870777 bms=1629324 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:18:27  t=9841.331  STAT auto=5908113 bms=1639860 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:19:27  t=9901.334  STAT auto=5945440 bms=1650396 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:20:27  t=9961.371  STAT auto=5982794 bms=1660938 utracone=0/0 szczyt=57/8 bledy=0/415 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:21:27  t=10021.379  STAT auto=6020129 bms=1671474 utracone=0/0 szczyt=57/8 bledy=0/416 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:22:27  t=10081.380  STAT auto=6057457 bms=1682009 utracone=0/0 szczyt=57/8 bledy=0/416 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:23:27  t=10141.411  STAT auto=6094803 bms=1692549 utracone=0/0 szczyt=57/8 bledy=0/416 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:24:27  t=10201.419  STAT auto=6132137 bms=1703084 utracone=0/0 szczyt=57/8 bledy=0/416 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:25:27  t=10261.426  STAT auto=6169469 bms=1713621 utracone=0/0 szczyt=57/8 bledy=0/417 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:26:27  t=10321.433  STAT auto=6206803 bms=1724160 utracone=0/0 szczyt=57/8 bledy=0/417 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:27:27  t=10381.435  STAT auto=6244135 bms=1734692 utracone=0/0 szczyt=57/8 bledy=0/417 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:28:27  t=10441.509  STAT auto=6281507 bms=1745239 utracone=0/0 szczyt=57/8 bledy=0/433 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:29:27  t=10501.449  STAT auto=6318800 bms=1755760 utracone=0/0 szczyt=57/8 bledy=0/435 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:30:27  t=10561.454  STAT auto=6356132 bms=1766295 utracone=0/0 szczyt=57/8 bledy=0/448 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:31:27  t=10621.461  STAT auto=6393465 bms=1776830 utracone=0/0 szczyt=57/8 bledy=0/452 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:32:27  t=10681.505  STAT auto=6430816 bms=1787372 utracone=0/0 szczyt=57/8 bledy=0/462 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:33:27  t=10741.510  STAT auto=6468151 bms=1797899 utracone=0/0 szczyt=57/8 bledy=0/583 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:34:27  t=10801.517  STAT auto=6505484 bms=1808435 utracone=0/0 szczyt=57/8 bledy=0/585 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:35:27  t=10861.519  STAT auto=6542811 bms=1818969 utracone=0/0 szczyt=57/8 bledy=0/596 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:36:27  t=10921.521  STAT auto=6580142 bms=1829504 utracone=0/0 szczyt=57/8 bledy=0/596 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:37:27  t=10981.529  STAT auto=6617475 bms=1840037 utracone=0/0 szczyt=57/8 bledy=0/608 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:38:27  t=11041.537  STAT auto=6654806 bms=1850571 utracone=0/0 szczyt=57/8 bledy=0/678 stan=0/0 tryb=NAGRYWARKA log=0/338 tx=0/0 op
+2026-12-12 01:39:16  t=11090.149  SD karta zamontowana ponownie
+2026-12-12 01:39:27  t=11101.544  STAT auto=6692140 bms=1861107 utracone=0/0 szczyt=57/8 bledy=0/698 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:40:27  t=11161.552  STAT auto=6729473 bms=1871640 utracone=0/0 szczyt=57/8 bledy=0/718 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:41:27  t=11221.562  STAT auto=6766804 bms=1882173 utracone=0/0 szczyt=57/8 bledy=0/729 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:42:27  t=11281.565  STAT auto=6804136 bms=1892707 utracone=0/0 szczyt=57/8 bledy=0/748 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:43:27  t=11341.572  STAT auto=6841471 bms=1903244 utracone=0/0 szczyt=57/8 bledy=0/758 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:44:27  t=11401.576  STAT auto=6878800 bms=1913780 utracone=0/0 szczyt=57/8 bledy=0/760 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:45:27  t=11461.584  STAT auto=6916135 bms=1924312 utracone=0/0 szczyt=57/8 bledy=0/771 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:46:27  t=11521.588  STAT auto=6953464 bms=1934847 utracone=0/0 szczyt=57/8 bledy=0/791 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:47:27  t=11581.588  STAT auto=6990793 bms=1945378 utracone=0/0 szczyt=57/8 bledy=0/830 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:48:27  t=11641.590  STAT auto=7028122 bms=1955907 utracone=0/0 szczyt=57/8 bledy=0/853 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:49:27  t=11701.662  STAT auto=7065496 bms=1966455 utracone=0/0 szczyt=57/8 bledy=0/866 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:49:51  t=11725.430  CZESC s00024_20261211-2247 p9
+2026-12-12 01:50:27  t=11761.597  STAT auto=7102785 bms=1976973 utracone=0/0 szczyt=57/8 bledy=0/908 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:51:27  t=11821.598  STAT auto=7140114 bms=1987508 utracone=0/0 szczyt=57/8 bledy=0/927 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:52:27  t=11881.601  STAT auto=7177446 bms=1998039 utracone=0/0 szczyt=57/8 bledy=0/947 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:53:27  t=11941.664  STAT auto=7214813 bms=2008586 utracone=0/0 szczyt=57/8 bledy=0/967 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:54:27  t=12001.674  STAT auto=7252146 bms=2019118 utracone=0/0 szczyt=57/8 bledy=0/986 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 op
+2026-12-12 01:55:27  t=12061.682  STAT auto=7289480 bms=2029653 utracone=0/0 szczyt=57/8 bledy=0/1006 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 01:56:27  t=12121.690  STAT auto=7326814 bms=2040186 utracone=0/0 szczyt=57/8 bledy=0/1094 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 01:57:27  t=12181.742  STAT auto=7364169 bms=2050727 utracone=0/0 szczyt=57/8 bledy=0/1101 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 01:58:27  t=12241.747  STAT auto=7401502 bms=2061264 utracone=0/0 szczyt=57/8 bledy=0/1111 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 01:59:27  t=12301.747  STAT auto=7438831 bms=2071798 utracone=0/0 szczyt=57/8 bledy=0/1111 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:00:27  t=12361.748  STAT auto=7476160 bms=2082330 utracone=0/0 szczyt=57/8 bledy=0/1140 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:01:27  t=12421.811  STAT auto=7513525 bms=2092877 utracone=0/0 szczyt=57/8 bledy=0/1156 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:02:27  t=12481.816  STAT auto=7550856 bms=2103408 utracone=0/0 szczyt=57/8 bledy=0/1166 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:03:27  t=12541.824  STAT auto=7588191 bms=2113944 utracone=0/0 szczyt=57/8 bledy=0/1189 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:04:27  t=12601.824  STAT auto=7625517 bms=2124478 utracone=0/0 szczyt=57/8 bledy=0/1201 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:05:27  t=12661.829  STAT auto=7662851 bms=2135013 utracone=0/0 szczyt=57/8 bledy=0/1212 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:06:27  t=12721.901  STAT auto=7700223 bms=2145554 utracone=0/0 szczyt=57/8 bledy=0/1254 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:07:27  t=12781.844  STAT auto=7737517 bms=2156079 utracone=0/0 szczyt=57/8 bledy=0/1264 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:08:27  t=12841.844  STAT auto=7774844 bms=2166614 utracone=0/0 szczyt=57/8 bledy=0/1283 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:09:27  t=12901.848  STAT auto=7812175 bms=2177148 utracone=0/0 szczyt=57/8 bledy=0/1291 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:10:27  t=12961.873  STAT auto=7849516 bms=2187686 utracone=0/0 szczyt=57/8 bledy=0/1291 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:11:27  t=13021.878  STAT auto=7886848 bms=2198214 utracone=0/0 szczyt=57/8 bledy=0/1362 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:12:27  t=13081.881  STAT auto=7924179 bms=2208749 utracone=0/0 szczyt=57/8 bledy=0/1382 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:13:27  t=13141.887  STAT auto=7961509 bms=2219280 utracone=0/0 szczyt=57/8 bledy=0/1392 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:14:27  t=13201.899  STAT auto=7998847 bms=2229815 utracone=0/0 szczyt=57/8 bledy=0/1392 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:15:27  t=13261.906  STAT auto=8036182 bms=2240352 utracone=0/0 szczyt=57/8 bledy=0/1392 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 o
+2026-12-12 02:15:45  t=13279.181  KL15 wyl
+2026-12-12 02:15:45  t=13279.591  BUDZENIE koniec (brak 0x423) lbc=114470ms tlum_bms=114346ms auto_bat=114372ms
+2026-12-12 02:16:15  t=13309.194  STOP s00024_20261211-2247 cisza czas=12523s auto=7755122 bms=2173362 utracone=0/0 MB=366.6 czesci=9
+2026-12-12 02:21:14  t=13608.789  WIFI radio wylaczone (auto spi 5 min)
+2026-12-12 04:42:01  t=22055.983  KL15 ZAL
+2026-12-12 04:42:01  t=22056.034  WIFI radio wlaczone
+2026-12-12 04:42:01  t=22056.064  START s00025_20261212-0442 kl15=1 plik=tak
+2026-12-12 04:42:02  t=22056.396  BUDZENIE start (0x423) nr=3
+2026-12-12 04:42:04  t=22058.916  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-12 04:42:07  t=22061.401  BUDZENIE OK lbc=75ms tlum_bms=4ms auto_bat=271ms
+2026-12-12 04:42:27  t=22081.927  STAT auto=8060581 bms=2247843 utracone=0/0 szczyt=57/14 bledy=0/1480 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 04:43:27  t=22141.927  STAT auto=8097901 bms=2258378 utracone=0/0 szczyt=57/14 bledy=0/1480 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 04:44:27  t=22201.935  STAT auto=8135230 bms=2268913 utracone=0/0 szczyt=57/14 bledy=0/1480 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 04:44:32  t=22206.150  BUDZENIE koniec (brak 0x423) lbc=75ms tlum_bms=4ms auto_bat=271ms
+2026-12-12 04:44:32  t=22206.773  KL15 wyl
+2026-12-12 04:45:02  t=22236.783  STOP s00025_20261212-0442 cisza czas=180s auto=90660 bms=26209 utracone=0/0 MB=4.4 czesci=1
+2026-12-12 04:50:01  t=22535.326  WIFI radio wylaczone (auto spi 5 min)
+2026-12-12 06:29:47  t=28521.268  KL15 ZAL
+2026-12-12 06:29:47  t=28521.378  WIFI radio wlaczone
+2026-12-12 06:29:47  t=28521.496  START s00026_20261212-0629 kl15=1 plik=tak
+2026-12-12 06:29:47  t=28521.678  BUDZENIE start (0x423) nr=4
+2026-12-12 06:29:48  t=28522.982  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-12 06:29:52  t=28526.681  BUDZENIE OK lbc=84ms tlum_bms=14ms auto_bat=270ms
+2026-12-12 06:30:27  t=28561.951  STAT auto=8160394 bms=2276643 utracone=0/0 szczyt=57/14 bledy=0/1568 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 06:31:27  t=28621.955  STAT auto=8197721 bms=2287179 utracone=0/0 szczyt=57/14 bledy=0/1568 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 06:32:15  t=28669.416  KL15 wyl
+2026-12-12 06:32:15  t=28669.840  BUDZENIE koniec (brak 0x423) lbc=84ms tlum_bms=14ms auto_bat=270ms
+2026-12-12 06:32:27  t=28681.957  STAT auto=8225220 bms=2295421 utracone=0/0 szczyt=57/14 bledy=0/1568 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 06:32:45  t=28699.428  STOP s00026_20261212-0629 cisza czas=178s auto=89710 bms=25940 utracone=0/0 MB=4.4 czesci=1
+2026-12-12 06:37:44  t=28999.012  WIFI radio wylaczone (auto spi 5 min)
+2026-12-12 09:16:10  t=38505.033  KL15 ZAL
+2026-12-12 09:16:10  t=38505.085  WIFI radio wlaczone
+2026-12-12 09:16:10  t=38505.104  START s00027_20261212-0916 kl15=1 plik=tak
+2026-12-12 09:16:11  t=38505.448  BUDZENIE start (0x423) nr=5
+2026-12-12 09:16:12  t=38506.752  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-12 09:16:16  t=38510.451  BUDZENIE OK lbc=86ms tlum_bms=6ms auto_bat=272ms
+2026-12-12 09:16:27  t=38521.974  STAT auto=8235379 bms=2298410 utracone=0/0 szczyt=57/14 bledy=0/1656 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:17:27  t=38581.984  STAT auto=8272976 bms=2308945 utracone=0/0 szczyt=57/14 bledy=0/1656 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:18:27  t=38641.984  STAT auto=8310890 bms=2319480 utracone=0/0 szczyt=57/14 bledy=0/1656 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:19:27  t=38701.990  STAT auto=8348816 bms=2330015 utracone=0/0 szczyt=57/14 bledy=0/1667 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:19:53  t=38728.104  WIFI rozlaczone
+2026-12-12 09:20:27  t=38761.992  STAT auto=8386741 bms=2340551 utracone=0/0 szczyt=57/14 bledy=0/1677 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:21:06  t=38800.365  WIFI AP Zoe-tlumacz wlaczony: http://192.168.4.1/
+2026-12-12 09:21:27  t=38822.077  STAT auto=8424718 bms=2351092 utracone=0/0 szczyt=57/14 bledy=0/1730 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:22:27  t=38882.077  STAT auto=8462638 bms=2361627 utracone=0/0 szczyt=57/14 bledy=0/1751 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:23:27  t=38942.086  STAT auto=8500566 bms=2372158 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:24:27  t=39002.089  STAT auto=8538492 bms=2382693 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:25:28  t=39062.162  STAT auto=8576460 bms=2393242 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:26:27  t=39122.103  STAT auto=8614344 bms=2403768 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:27:27  t=39182.112  STAT auto=8652274 bms=2414303 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:28:27  t=39242.120  STAT auto=8690200 bms=2424839 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:29:28  t=39302.172  STAT auto=8728155 bms=2435382 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:30:28  t=39362.182  STAT auto=8766087 bms=2445920 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:31:28  t=39422.190  STAT auto=8804010 bms=2456457 utracone=0/0 szczyt=57/14 bledy=0/1784 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:32:28  t=39482.191  STAT auto=8841932 bms=2466993 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:33:28  t=39542.245  STAT auto=8879893 bms=2477535 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:34:28  t=39602.245  STAT auto=8917811 bms=2488070 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:35:28  t=39662.253  STAT auto=8955737 bms=2498606 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:36:28  t=39722.257  STAT auto=8993664 bms=2509142 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:37:28  t=39782.313  STAT auto=9031626 bms=2519686 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:38:28  t=39842.316  STAT auto=9069547 bms=2530222 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:39:28  t=39902.321  STAT auto=9107471 bms=2540759 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:40:28  t=39962.322  STAT auto=9145397 bms=2551289 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:41:28  t=40022.362  STAT auto=9183344 bms=2561832 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:42:28  t=40082.368  STAT auto=9221269 bms=2572368 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:43:28  t=40142.376  STAT auto=9259199 bms=2582905 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:44:28  t=40202.384  STAT auto=9297126 bms=2593443 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:45:28  t=40262.394  STAT auto=9335055 bms=2603978 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:46:28  t=40322.399  STAT auto=9372983 bms=2614513 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:47:28  t=40382.404  STAT auto=9410904 bms=2625050 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:48:28  t=40442.407  STAT auto=9448831 bms=2635587 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:49:28  t=40502.408  STAT auto=9486756 bms=2646121 utracone=0/0 szczyt=57/14 bledy=0/1794 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:50:28  t=40562.414  STAT auto=9524681 bms=2656655 utracone=0/0 szczyt=57/14 bledy=0/1814 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:51:20  t=40614.438  CZESC s00027_20261212-0916 p2
+2026-12-12 09:51:28  t=40622.414  STAT auto=9562602 bms=2667183 utracone=0/0 szczyt=57/14 bledy=0/1885 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:52:28  t=40682.417  STAT auto=9600530 bms=2677710 utracone=0/0 szczyt=57/14 bledy=0/1940 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:53:28  t=40742.437  STAT auto=9638465 bms=2688248 utracone=0/0 szczyt=57/14 bledy=0/1941 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:54:28  t=40802.439  STAT auto=9676390 bms=2698772 utracone=0/0 szczyt=57/14 bledy=0/2014 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:55:28  t=40862.445  STAT auto=9714319 bms=2709308 utracone=0/0 szczyt=57/14 bledy=0/2025 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:56:28  t=40922.450  STAT auto=9752244 bms=2719837 utracone=0/0 szczyt=57/14 bledy=0/2064 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:57:28  t=40982.451  STAT auto=9790168 bms=2730370 utracone=0/0 szczyt=57/14 bledy=0/2071 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:58:28  t=41042.457  STAT auto=9828095 bms=2740903 utracone=0/0 szczyt=57/14 bledy=0/2092 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 09:59:28  t=41102.461  STAT auto=9866022 bms=2751437 utracone=0/0 szczyt=57/14 bledy=0/2122 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 10:00:28  t=41162.466  STAT auto=9903948 bms=2761963 utracone=0/0 szczyt=57/14 bledy=0/2153 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 10:01:28  t=41222.475  STAT auto=9941872 bms=2772498 utracone=0/0 szczyt=57/14 bledy=0/2164 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 10:02:28  t=41282.479  STAT auto=9979799 bms=2783033 utracone=0/0 szczyt=57/14 bledy=0/2178 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0 
+2026-12-12 10:03:28  t=41342.485  STAT auto=10017725 bms=2793568 utracone=0/0 szczyt=57/14 bledy=0/2180 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:04:28  t=41402.488  STAT auto=10055652 bms=2804100 utracone=0/0 szczyt=57/14 bledy=0/2200 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:05:28  t=41462.493  STAT auto=10093582 bms=2814636 utracone=0/0 szczyt=57/14 bledy=0/2210 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:06:28  t=41522.498  STAT auto=10131507 bms=2825170 utracone=0/0 szczyt=57/14 bledy=0/2236 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:07:28  t=41582.507  STAT auto=10169439 bms=2835707 utracone=0/0 szczyt=57/14 bledy=0/2237 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:08:28  t=41642.514  STAT auto=10207366 bms=2846240 utracone=0/0 szczyt=57/14 bledy=0/2239 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:09:28  t=41702.519  STAT auto=10245291 bms=2856776 utracone=0/0 szczyt=57/14 bledy=0/2239 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:10:28  t=41762.527  STAT auto=10283219 bms=2867313 utracone=0/0 szczyt=57/14 bledy=0/2249 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:11:28  t=41822.528  STAT auto=10321142 bms=2877845 utracone=0/0 szczyt=57/14 bledy=0/2272 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:12:28  t=41882.584  STAT auto=10359103 bms=2888385 utracone=0/0 szczyt=57/14 bledy=0/2285 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:13:28  t=41942.589  STAT auto=10397031 bms=2898915 utracone=0/0 szczyt=57/14 bledy=0/2329 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:14:28  t=42002.598  STAT auto=10434962 bms=2909449 utracone=0/0 szczyt=57/14 bledy=0/2332 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:15:28  t=42062.604  STAT auto=10472890 bms=2919983 utracone=0/0 szczyt=57/14 bledy=0/2362 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:16:28  t=42122.639  STAT auto=10510831 bms=2930522 utracone=0/0 szczyt=57/14 bledy=0/2372 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:17:28  t=42182.640  STAT auto=10548758 bms=2941056 utracone=0/0 szczyt=57/14 bledy=0/2390 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:18:28  t=42242.640  STAT auto=10586680 bms=2951585 utracone=0/0 szczyt=57/14 bledy=0/2391 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:19:28  t=42302.645  STAT auto=10624607 bms=2962106 utracone=0/0 szczyt=57/14 bledy=0/2460 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:20:28  t=42362.653  STAT auto=10662535 bms=2972636 utracone=0/0 szczyt=57/14 bledy=0/2482 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:21:28  t=42422.726  STAT auto=10700508 bms=2983185 utracone=0/0 szczyt=57/14 bledy=0/2513 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:22:28  t=42482.728  STAT auto=10738432 bms=2993711 utracone=0/0 szczyt=57/14 bledy=0/2553 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:23:28  t=42542.732  STAT auto=10776360 bms=3004233 utracone=0/0 szczyt=57/14 bledy=0/2608 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:24:28  t=42602.732  STAT auto=10814284 bms=3014759 utracone=0/0 szczyt=57/14 bledy=0/2611 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:25:28  t=42662.788  STAT auto=10852242 bms=3025305 utracone=0/0 szczyt=57/14 bledy=0/2683 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:26:28  t=42722.825  CZESC s00027_20261212-0916 p3
+2026-12-12 10:26:28  t=42722.837  STAT auto=10890196 bms=3035849 utracone=0/0 szczyt=57/14 bledy=0/2693 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:27:28  t=42782.846  STAT auto=10928127 bms=3046379 utracone=0/0 szczyt=57/14 bledy=0/2725 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:28:28  t=42842.854  STAT auto=10966059 bms=3056904 utracone=0/0 szczyt=57/14 bledy=0/2746 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:29:28  t=42902.859  STAT auto=11003985 bms=3067437 utracone=0/0 szczyt=57/14 bledy=0/2767 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:30:25  t=42959.563  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-12 10:30:25  t=42959.572  WIFI AP wylaczony (siec domowa polaczona)
+2026-12-12 10:30:28  t=42962.863  STAT auto=11041912 bms=3077974 utracone=0/0 szczyt=57/14 bledy=0/2767 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:31:28  t=43022.869  STAT auto=11079841 bms=3088511 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:32:28  t=43082.878  STAT auto=11117766 bms=3099046 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:33:28  t=43142.889  STAT auto=11155695 bms=3109581 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:34:28  t=43202.891  STAT auto=11193112 bms=3120118 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:35:28  t=43262.895  STAT auto=11230438 bms=3130655 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:36:28  t=43322.898  STAT auto=11267764 bms=3141188 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:37:28  t=43382.905  STAT auto=11305095 bms=3151726 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:38:28  t=43442.912  STAT auto=11342422 bms=3162263 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:39:28  t=43502.920  STAT auto=11379755 bms=3172801 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:40:28  t=43562.929  STAT auto=11417084 bms=3183336 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:41:28  t=43622.946  STAT auto=11454416 bms=3193873 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:42:28  t=43682.948  STAT auto=11491742 bms=3204410 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:43:28  t=43742.957  STAT auto=11529109 bms=3214948 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:44:28  t=43802.957  STAT auto=11566431 bms=3225481 utracone=0/0 szczyt=57/14 bledy=0/2777 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 10:44:58  t=43832.864  KL15 wyl
+2026-12-12 10:44:59  t=43833.191  BUDZENIE koniec (brak 0x423) lbc=86ms tlum_bms=6ms auto_bat=272ms
+2026-12-12 10:45:28  t=43862.875  STOP s00027_20261212-0916 cisza czas=5357s auto=3357825 bms=935200 utracone=0/0 MB=161.4 czesci=3
+2026-12-12 10:50:28  t=44162.374  WIFI radio wylaczone (auto spi 5 min)
+2026-12-12 11:01:49  t=44843.456  KL15 ZAL
+2026-12-12 11:01:49  t=44843.507  WIFI radio wlaczone
+2026-12-12 11:01:49  t=44843.527  START s00028_20261212-1101 kl15=1 plik=tak
+2026-12-12 11:01:49  t=44843.870  BUDZENIE start (0x423) nr=6
+2026-12-12 11:01:54  t=44848.871  BUDZENIE OK lbc=82ms tlum_bms=12ms auto_bat=268ms
+2026-12-12 11:02:03  t=44857.567  WIFI <home-wifi> polaczone, strona: http://192.168.0.175/ (zoe.local)
+2026-12-12 11:02:28  t=44882.986  STAT auto=11607229 bms=3237565 utracone=0/0 szczyt=57/25 bledy=0/2865 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 11:03:28  t=44942.992  STAT auto=11644550 bms=3248098 utracone=0/0 szczyt=57/25 bledy=0/2865 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 11:04:28  t=45002.995  STAT auto=11681877 bms=3258635 utracone=0/0 szczyt=57/25 bledy=0/2865 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 11:05:28  t=45063.032  STAT auto=11719224 bms=3269177 utracone=0/0 szczyt=57/25 bledy=0/2865 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 11:06:28  t=45123.039  STAT auto=11756549 bms=3279714 utracone=0/0 szczyt=57/25 bledy=0/2865 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 11:07:28  t=45183.048  STAT auto=11793881 bms=3290248 utracone=0/0 szczyt=57/25 bledy=0/2865 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 11:08:07  t=45221.592  KL15 wyl
+2026-12-12 11:08:07  t=45222.021  BUDZENIE koniec (brak 0x423) lbc=82ms tlum_bms=12ms auto_bat=268ms
+2026-12-12 11:08:28  t=45243.055  STAT auto=11815874 bms=3296924 utracone=0/0 szczyt=57/25 bledy=0/2865 stan=0/0 tryb=NAGRYWARKA log=0/353 tx=0/0
+2026-12-12 11:08:37  t=45251.608  STOP s00028_20261212-1101 cisza czas=408s auto=232829 bms=66303 utracone=0/0 MB=11.3 czesci=1
+2026-12-12 11:13:37  t=45551.206  WIFI radio wylaczone (auto spi 5 min)

@@ -1,7 +1,8 @@
-# Rejestrator i tłumacz CAN Zoe — fw 0.2.0
+# Rejestrator i tłumacz CAN Zoe — fw 0.4.0 (słownik v3)
 
 Puszka między wiązką auta (Zoe ph1, EVC) a pakietem ZE50 52 kWh ze starym tłumaczem w środku.
-Dwa tryby, wybierane przełącznikiem **S1** w kabinie:
+Dwa tryby, wybierane przełącznikiem **S1** w kabinie (`sterowanie = puszka`, domyślnie) albo
+automatycznie (`sterowanie = automat`, ustawiane z telefonu — patrz „Sterowanie” niżej):
 
 | tryb | przekaźniki K1/K2 | strona auta (U1) | strona BMS (U2) |
 |---|---|---|---|
@@ -40,10 +41,40 @@ ramki `tx0`, które byśmy nadali (do SavvyCAN obok oryginału).
 - BMS milczy dłużej niż `bms_cisza_ms` → stop nadawania do auta + alarm (EVC widzi to samo,
   co przy martwym LBC). Wznowienie po pierwszej ramce z BMS.
 - Sygnał przeterminowany → ostatnia wartość zostaje, flaga na stronie; wartość spoza zakresu → ucięta.
-- Kolizja (obca ramka z naszym ID) → licznik, zdarzenie, czerwona ciągła (najpewniej K1).
-- Zmiana trybu tylko gdy auto śpi (KL15 wył. i cisza ≥ `cisza_s`); żądanie S1 czeka (zielona
-  mruga szybko). Wyjątek: start firmware z S1 = NASZ wchodzi od razu. Styk K2b musi potwierdzić
-  w 200 ms, inaczej usterka i przelot. Pad ESP = przelot (przekaźniki bez prądu).
+- Znacznik „brak danych” z BMS (0F8 `FFFF`, 381 SOC `3FFF`/limit `3FF`, 382.B1 `FF`, 612 `7F`,
+  4AE `FE×8`) kasuje od razu ostatnią wartość tej ramki (fw 0.4.0): zależna ramka do auta nie wychodzi
+  do następnej ważnej, zamiast nieść starą wartość do końca ważności. Za krótka ramka nic nie kasuje.
+- Ramka do auta, która już wychodziła, a jej źródło (np. 382/612/0F8) zamilkło przy żywym BMS dłużej
+  niż 0,5 s → **alarm „wstrzymana”** (zdarzenie, ntfy najwyżej raz na minutę, 3 błyski, pole
+  `wstrzymane` w `/api/stan`), zamiast cichej przerwy.
+- Kolizja (obca ramka z naszym ID) → licznik, zdarzenie z danymi ramki najwyżej raz na sekundę na
+  magistralę (z liczbą kolizji od poprzedniego wpisu — żadna nie ginie; surowe ramki są i tak w logu
+  CAN), czerwona ciągła (najpewniej K1). W NASZ pełna obca ramka do auta jest kolizją także wtedy, gdy
+  sami milczymy (`bez_nadawania = 1`): stary nadal dociera do auta, czyli K1 nie odciął. Ramki starego
+  tłumacza na U2 w NASZ (373/UDS) też liczą się jako konflikt, każda jedna raz (obca `0x373` przy naszym
+  budzeniu to „obcy tłumacz”, nie dodatkowo kolizja) — `konflikty`, `konflikt_ost`, `tlumaczy = konflikt`.
+  Konflikty z ostatniej sekundy przed wyjściem z NASZ idą przy wyjściu tylko do logu (bez alarmu).
+- Zmiana trybu tylko gdy auto śpi (KL15 wył. i cisza ≥ `cisza_s`); żądanie czeka (zielona
+  mruga szybko). Wyjątki: start firmware z żądaniem NASZ wchodzi od razu; **bateria nie wstała**
+  (w tym budzeniu minęło `alarm_s` od pierwszego `0x423` bez `0x0F8`) — wejście w NASZ od razu,
+  bez czekania na sen (stary i tak nie działa). Wyjście z NASZ zawsze dopiero w śnie auta.
+  Styk K2b musi potwierdzić w 200 ms, inaczej usterka i przelot. Pad ESP = przelot.
+
+## Sterowanie: PUSZKA / AUTOMAT (fw 0.4.0)
+
+`sterowanie` w cfg (pamiętane w ESP, zmieniane z telefonu przez `/api/ustaw` albo stroną cfg):
+- **puszka** (domyślnie): tryb wybiera S1, jak dotąd (+ wyjątek „bateria nie wstała” wyżej).
+- **automat**: S1 **ignorowany**. Każde budzenie zaczyna się w NAGRYWARCE (jedzie stary). Gdy bateria
+  nie wstanie w `alarm_s` (domyślnie 3 s), puszka przełącza na NASZ i zostaje w nim do uśnięcia auta;
+  następne budzenie znów daje szansę staremu. Usterka przekaźnika blokuje próbę do snu auta.
+- Zmiana sterowania w trakcie jazdy nie przełącza trybu od razu — wyjście z NASZ czeka na sen.
+
+## Kto tłumaczy (kontrolka w telefonie)
+
+`/api/stan` → `tlumaczy`: `sen` (brak `0x423`), `konflikt` (NASZ i obca ramka < 2 s), `nasz` (NASZ i
+nadajemy do auta), `stary` (ramka starego do auta < 1 s), `nikt`. Hipoteza do sprawdzenia: stary nic
+nie nadaje, dopóki nie dostanie ramki od auta — przełącz na NASZ przy żywym starym i patrz na
+`konflikty`, potem z powrotem NAGRYWARKA i sprawdź, czy stary dalej żyje.
 
 ## Sieć i dostęp
 
@@ -51,26 +82,38 @@ ramki `tx0`, które byśmy nadali (do SavvyCAN obok oryginału).
   adres `ip/maska/brama/dns` (puste `ip` = DHCP), nazwa `zoe.local` (mDNS).
 - **Poza domem**: własny punkt dostępowy `ap_ssid` (domyślnie `Zoe-tlumacz`, hasło `ap_haslo`
   ≥ 8 znaków) pod `http://192.168.4.1/`. Włącza się po 30 s bez sieci domowej, gaśnie po jej
-  połączeniu.
-- Radio gaśnie `wifi_po_usnieciu_min` (5) po uśnięciu auta; budzi je KL15 albo pierwsza ramka
-  CAN (otwarcie drzwi wystarczy). `0` = zawsze włączone (~2 Ah/dobę).
+  połączeniu. **Przy włączonym zapłonie (KL15) AP działa zawsze**, także obok sieci domowej (APSTA) —
+  telefon w aucie łączy się z `Zoe-tlumacz`.
+- Radio gaśnie `wifi_po_usnieciu_min` (5) po uśnięciu auta, ale nie wcześniej niż
+  `wifi_po_pobraniu_min` (10) po ostatnim pobieraniu (`/pobierz`, `/api/pliki`); budzi je KL15 albo
+  pierwsza ramka CAN. `0` = zawsze włączone (~2 Ah/dobę).
+- Pobieranie kawałkami (fw 0.4.0): `GET /pobierz?n=PLIK&od=BAJT&ile=BAJTY` (ile 1…4 MiB) oddaje
+  dokładnie ten zakres, nagłówek `X-Rozmiar` = cały plik (migawka przy otwarciu); `od` > rozmiar → 416.
+  Między kawałkami telefon pyta `/api/stan`, więc nagrywarka nie jest blokowana. Zgrywanie tylko po
+  zaparkowaniu (telefon pilnuje `kl15`).
+- `POST /api/ustaw?haslo=…&klucz=sterowanie|alarm_s&wartosc=…` — jedna linia cfg z telefonu
+  (wersja +1, NVS + karta, działa od razu).
 
 ## Konfiguracja
 
 Źródłem prawdy jest **NVS** (flash ESP) — puszka działa bez karty. `zoe.cfg` z karty jest
 importowany przy starcie tylko, gdy NVS jest pusty albo `wersja =` w pliku jest większa.
 Zapis przez WWW (pole tekstowe → „Zapisz”) podnosi wersję, zapisuje NVS i kopię na kartę.
-Działa od razu: ntfy, `cisza_s`, `alarm_s`, `uds_bms`, `budz_bms`, `bez_nadawania`,
-`bms_cisza_ms`, `max_*_kw`, `wifi_po_usnieciu_min`. Po restarcie: `wifi*`, `ip/...`, `ap_*`,
+Działa od razu: ntfy, `cisza_s`, `alarm_s`, `sterowanie`, `uds_bms`, `budz_bms`, `bez_nadawania`,
+`bms_cisza_ms`, `max_*_kw`, `wifi_po_usnieciu_min`, `wifi_po_pobraniu_min`. Po restarcie: `wifi*`, `ip/...`, `ap_*`,
 `bitrate_*`, `http_haslo`, `ntp`, `biurko`. Pierwsze `http_haslo` ustawia się z karty
 (bez hasła strona nie pokazuje cfg). „Restart” i OTA tylko na uśpionym aucie.
 
+**Po OTA z 0.3.0:** NVS ma stary tekst cfg z `alarm_s = 5` i bez `sterowanie` /
+`wifi_po_pobraniu_min` (brakujące = domyślne: puszka, 10 min). Próg 3 s ustaw z telefonu (Tryb →
+próg) albo w polu cfg: `alarm_s = 3`.
+
 ## Strona WWW (co 1 s)
 
-Tryb, żądanie S1 i powód oczekiwania, styki, sieć; **bateria na żywo** (każdy sygnał z wiekiem,
+Kto tłumaczy (NASZ/STARY/NIKT/KONFLIKT), tryb, sterowanie, próg, styki, sieć; **bateria na żywo** (każdy sygnał z wiekiem,
 przeterminowany na czerwono); **tłumacz** (ramki/s, opóźnienie odbiór→nadanie śr./max,
 kolizje, nieznane ID, diag `79B`, UDS); **cień** (zgodność całej ramki i każdego bajtu,
-ostatnia para nasza/ich — B6 w `0x424` i B2 w `0x445` to heartbeat, ~50 % jest normalne);
+ostatnia para nasza/ich — od słownika v3 heartbeat w B6 `0x424`/B2 `0x445` też ma być ~100 %);
 konfiguracja; pliki; zdarzenia; OTA.
 
 ## Format logu

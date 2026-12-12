@@ -10,5 +10,6 @@ void zl_io_early_init(void);
 // REL/Rs/węzły/nadawanie, usterki przekaźnika, miganie, gaszenie radia po uśnięciu.
 void zl_io_start(const zl_config_t *cfg);
 
-// Na żywo po zapisie cfg: cisza_s, wifi_po_usnieciu_min, uds_bms, budz_bms, bez_nadawania.
+// Na żywo po zapisie cfg: cisza_s, wifi_po_usnieciu_min, wifi_po_pobraniu_min, sterowanie, uds_bms,
+// budz_bms, bez_nadawania.
 void zl_io_parametry(const zl_config_t *cfg);

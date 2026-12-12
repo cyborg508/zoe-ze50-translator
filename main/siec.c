@@ -20,6 +20,7 @@
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "mdns.h"
 #include "can_wejscie.h"
@@ -33,6 +34,8 @@
 #define NTFY_TRIES   5
 #define CHUNK        4096
 #define AP_PO_S      30   // bez sieci domowej przez tyle sekund -> wlasny AP
+#define POBIERZ_MAX  (4u * 1024 * 1024)  // najwiekszy kawalek /pobierz?od=&ile=
+#define KL15_AP_US   1000                // AP przy zaplonie: decyzja w zadaniu timera, od razu
 
 static const char *TAG = "siec";
 
@@ -45,8 +48,14 @@ static zl_config_t s_cfg;
 static QueueHandle_t s_ntfy_q;
 static httpd_handle_t s_http;
 static esp_timer_handle_t s_reconnect, s_ap_timer;
+static SemaphoreHandle_t s_ap_mux;  // stop+start timera AP wola io_task (KL15) i petla zdarzen Wi-Fi
+// Tryb Wi-Fi i s_ap_on zmieniaja: timer AP, GOT_IP i radio - kazde pod tym zamkiem, zeby flaga zgadzala sie ze
+// sterownikiem (Astra 12.12). Kolejnosc: s_ap_stan przed s_ap_mux. Bez esp_wifi_start/stop pod zamkiem.
+static SemaphoreHandle_t s_ap_stan;
 static esp_netif_t *s_sta, *s_ap;
 static bool s_sntp_started, s_wifi_init, s_ap_on, s_uzywam_wifi2;
+static volatile bool s_ap_kl15;  // zaplon wlaczony: AP zawsze (zl_net_kl15)
+static char s_cfg_buf[ZL_CFG_MAX];  // /cfg i /api/ustaw (jedno zadanie serwera HTTP)
 static int s_backoff_s = 5;
 static int s_rozlaczenia;
 
@@ -190,6 +199,29 @@ static bool query_param(httpd_req_t *r, const char *key, char *out, size_t cap)
     return true;
 }
 
+// Liczba z zapytania: 1 = jest (w out), 0 = brak klucza, -1 = jest, ale zla (za dluga, poza [lo, hi]).
+static int query_liczba(httpd_req_t *r, const char *key, uint32_t lo, uint32_t hi, uint32_t *out)
+{
+    char q[256], v[24];
+    if (httpd_req_get_url_query_str(r, q, sizeof(q)) != ESP_OK) {
+        return 0;
+    }
+    esp_err_t e = httpd_query_key_value(q, key, v, sizeof(v));
+    if (e == ESP_ERR_NOT_FOUND) {
+        return 0;
+    }
+    if (e != ESP_OK) {
+        return -1;
+    }
+    url_dekoduj(v);
+    return zl_parsuj_u32(v, lo, hi, out) ? 1 : -1;
+}
+
+static void pobieranie_teraz(void)
+{
+    g_zl.ost_pobranie_s = (uint32_t)(esp_timer_get_time() / 1000000) + 1;  // radio nie gasnie w trakcie
+}
+
 static bool password_ok(httpd_req_t *r)
 {
     char pass[sizeof(s_cfg.http_haslo)];
@@ -306,7 +338,27 @@ static esp_err_t h_stan(httpd_req_t *r)
     static zl_silnik_t m;
     zl_tlumacz_migawka(&m);
     int64_t t_now = esp_timer_get_time();
-    httpd_resp_sendstr_chunk(r, "\"bateria\":[");
+    // fw 0.4.0: sterowanie, kto tlumaczy, konflikty, wstrzymane ramki, pobieranie zakresami
+    char r388[17], konf[96];
+    zl_tlumacz_r388(r388, sizeof(r388));
+    zl_tlumacz_konflikt_ost(konf, sizeof(konf));
+    snprintf(buf, sizeof(buf),
+             "\"sterowanie\":\"%s\",\"zadanie_nasz\":%s,\"bateria_milczy\":%s,\"alarm_s\":%u,\"tlumaczy\":\"%s\","
+             "\"konflikty\":%lu,\"pobierz_zakres\":true,\"r388\":\"%s\",\"konflikt_ost\":",
+             g_zl.sterowanie_automat ? "automat" : "puszka", b(g_zl.zadanie_nasz), b(g_zl.bateria_milczy),
+             (unsigned)g_zl.alarm_s, zl_kto_nazwa((zl_kto_t)g_zl.kto), (unsigned long)zl_silnik_konflikty(&m), r388);
+    httpd_resp_sendstr_chunk(r, buf);
+    json_str(r, konf);
+    httpd_resp_sendstr_chunk(r, ",\"wstrzymane\":[");
+    bool pierwsza = true;
+    for (int i = 0; i < m.sl->n_ramek; i++) {
+        if (m.wstrzymana[i]) {
+            snprintf(buf, sizeof(buf), "%s\"%03lX\"", pierwsza ? "" : ",", (unsigned long)m.sl->ramki[i].id);
+            httpd_resp_sendstr_chunk(r, buf);
+            pierwsza = false;
+        }
+    }
+    httpd_resp_sendstr_chunk(r, "],\"bateria\":[");
     for (int i = 0; i < m.sl->n_sygnalow; i++) {
         float v;
         uint32_t wiek;
@@ -384,6 +436,7 @@ static void send_file_entry(httpd_req_t *r, const char *name, const char *path, 
 
 static esp_err_t h_pliki(httpd_req_t *r)
 {
+    pobieranie_teraz();
     httpd_resp_set_type(r, "application/json");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     httpd_resp_sendstr_chunk(r, "{\"pliki\":[");
@@ -414,26 +467,71 @@ static esp_err_t h_pobierz(httpd_req_t *r)
     if (!query_param(r, "n", name, sizeof(name)) || !file_path(name, path, sizeof(path))) {
         return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Zla nazwa pliku");
     }
+    // Zakres (fw 0.4.0): od = bajt poczatkowy, ile = 1..4 MiB. Bez obu = caly plik jak dotad.
+    uint32_t od = 0, ile = 0;
+    int jest_od = query_liczba(r, "od", 0, UINT32_MAX, &od);
+    int jest_ile = query_liczba(r, "ile", 1, POBIERZ_MAX, &ile);
+    bool zakres = jest_od != 0 || jest_ile != 0;
+    if (jest_od < 0 || jest_ile < 0 || (zakres && jest_ile != 1)) {
+        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Zle od/ile (od >= 0, ile 1..4194304)");
+    }
+    pobieranie_teraz();
     FILE *f = fopen(path, "r");
     if (!f) {
         return httpd_resp_send_err(r, HTTPD_404_NOT_FOUND, "Nie ma takiego pliku");
     }
+    struct stat st;
+    if (fstat(fileno(f), &st) != 0) {
+        fclose(f);
+        return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "Blad odczytu rozmiaru");
+    }
+    uint64_t rozmiar = (uint64_t)st.st_size;  // migawka: biezaca sesja rosnie, oddajemy co bylo przy otwarciu
+    uint64_t reszta = rozmiar;
+    if (zakres) {
+        if (od > rozmiar) {
+            fclose(f);
+            httpd_resp_set_status(r, "416 Range Not Satisfiable");
+            return httpd_resp_sendstr(r, "od poza plikiem");
+        }
+        reszta = MIN((uint64_t)ile, rozmiar - od);
+        if (od && fseek(f, (long)od, SEEK_SET) != 0) {
+            fclose(f);
+            return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "Blad przewijania");
+        }
+    }
+    static char rozmiar_hdr[24];  // naglowek musi zyc do konca odpowiedzi
+    snprintf(rozmiar_hdr, sizeof(rozmiar_hdr), "%llu", (unsigned long long)rozmiar);
     char disp[112];
     snprintf(disp, sizeof(disp), "attachment; filename=\"%s\"", name);
-    httpd_resp_set_type(r, "text/plain; charset=utf-8");
+    httpd_resp_set_type(r, zakres ? "application/octet-stream" : "text/plain; charset=utf-8");
     httpd_resp_set_hdr(r, "Content-Disposition", disp);
+    httpd_resp_set_hdr(r, "X-Rozmiar", rozmiar_hdr);
     static char chunk[CHUNK];  // jedno zadanie serwera HTTP -> bufor może być statyczny
     size_t n;
     esp_err_t err = ESP_OK;
-    while ((n = fread(chunk, 1, sizeof(chunk), f)) > 0) {
+    // Caly plik: do konca (takze to, co dopisano w trakcie). Zakres: dokladnie `reszta` bajtow.
+    while ((!zakres || reszta > 0) &&
+           (n = fread(chunk, 1, zakres ? (size_t)MIN((uint64_t)sizeof(chunk), reszta) : sizeof(chunk), f)) > 0) {
         err = httpd_resp_send_chunk(r, chunk, (ssize_t)n);
         if (err != ESP_OK) {
             break;
         }
+        if (zakres) {
+            reszta -= n;
+        }
+        pobieranie_teraz();
     }
+    bool blad_odczytu = ferror(f) != 0;
     fclose(f);
     if (err != ESP_OK) {
         return err;
+    }
+    if (blad_odczytu || (zakres && reszta > 0)) {
+        // Naglowki juz poszly: bez konczacego kawalka, ESP_FAIL zamyka gniazdo -> klient widzi przerwana
+        // odpowiedz, a nie krotszy "poprawny" plik (Astra 12.12).
+        ESP_LOGW(TAG, "pobierz %s: blad odczytu / koniec pliku przed zakresem (brakuje %llu B)", name,
+                 (unsigned long long)reszta);
+        return ESP_FAIL;
     }
     return httpd_resp_send_chunk(r, NULL, 0);
 }
@@ -504,29 +602,11 @@ static esp_err_t h_cfg_get(httpd_req_t *r)
     return httpd_resp_sendstr(r, zl_ust_tekst());
 }
 
-static esp_err_t h_cfg_post(httpd_req_t *r)
+// Zapis tekstu cfg (NVS + karta, wersja+1) i zastosowanie od razu tam, gdzie mozna.
+static esp_err_t zapisz_cfg(httpd_req_t *r, const char *tekst)
 {
-    if (!password_ok(r)) {
-        return ESP_OK;
-    }
-    static char buf[ZL_CFG_MAX];
-    if (r->content_len >= sizeof(buf) - 1) {
-        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Za dlugie (max 4 kB)");
-    }
-    size_t got = 0;
-    while (got < r->content_len) {
-        int n = httpd_req_recv(r, buf + got, r->content_len - got);
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
-            continue;
-        }
-        if (n <= 0) {
-            return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "Blad odbioru");
-        }
-        got += (size_t)n;
-    }
-    buf[got] = '\0';
     zl_config_t stara = s_cfg, nowa;
-    int res = zl_ust_zapisz(buf, &nowa);
+    int res = zl_ust_zapisz(tekst, &nowa);
     if (res > 0) {
         char m[48];
         snprintf(m, sizeof(m), "Linia %d: zla wartosc", res);
@@ -544,6 +624,57 @@ static esp_err_t h_cfg_post(httpd_req_t *r)
     snprintf(odp, sizeof(odp), "Zapisane, wersja %lu.%s", (unsigned long)nowa.wersja,
              restart ? " Ustawienia sieci/CAN/hasla zadzialaja po restarcie." : "");
     return httpd_resp_sendstr(r, odp);
+}
+
+static esp_err_t h_cfg_post(httpd_req_t *r)
+{
+    if (!password_ok(r)) {
+        return ESP_OK;
+    }
+    char *buf = s_cfg_buf;
+    if (r->content_len >= sizeof(s_cfg_buf) - 1) {
+        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Za dlugie (max 4 kB)");
+    }
+    size_t got = 0;
+    while (got < r->content_len) {
+        int n = httpd_req_recv(r, buf + got, r->content_len - got);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+            continue;
+        }
+        if (n <= 0) {
+            return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "Blad odbioru");
+        }
+        got += (size_t)n;
+    }
+    buf[got] = '\0';
+    return zapisz_cfg(r, buf);
+}
+
+// Telefon (fw 0.4.0): jedna linia cfg z bialej listy, np. /api/ustaw?klucz=sterowanie&wartosc=automat.
+static esp_err_t h_ustaw(httpd_req_t *r)
+{
+    if (!password_ok(r)) {
+        return ESP_OK;
+    }
+    char klucz[24], wartosc[24];
+    if (!query_param(r, "klucz", klucz, sizeof(klucz)) || !query_param(r, "wartosc", wartosc, sizeof(wartosc))) {
+        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Brak klucz/wartosc");
+    }
+    if (strcmp(klucz, "sterowanie") != 0 && strcmp(klucz, "alarm_s") != 0) {
+        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Z telefonu tylko: sterowanie, alarm_s");
+    }
+    zl_config_t proba;
+    zl_cfg_defaults(&proba);
+    char linia[64];
+    snprintf(linia, sizeof(linia), "%s = %s", klucz, wartosc);
+    if (strpbrk(wartosc, "\r\n") || zl_cfg_line(&proba, linia) != 0) {
+        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Zla wartosc (sterowanie: puszka/automat, alarm_s: 1..120)");
+    }
+    if (!zl_cfg_podmien(zl_ust_tekst(), klucz, wartosc, s_cfg_buf, sizeof(s_cfg_buf))) {
+        return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, "Konfiguracja za dluga");
+    }
+    zl_event("CFG z telefonu: %s = %s", klucz, wartosc);
+    return zapisz_cfg(r, s_cfg_buf);
 }
 
 static esp_err_t h_restart(httpd_req_t *r)
@@ -582,6 +713,7 @@ static void start_http(void)
         {.uri = "/usun", .method = HTTP_POST, .handler = h_usun},
         {.uri = "/ota", .method = HTTP_POST, .handler = h_ota},
         {.uri = "/cfg", .method = HTTP_POST, .handler = h_cfg_post},
+        {.uri = "/api/ustaw", .method = HTTP_POST, .handler = h_ustaw},
         {.uri = "/restart", .method = HTTP_POST, .handler = h_restart},
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
@@ -668,12 +800,40 @@ static void ap_wlacz(bool on)
     g_zl.ap_aktywny = true;
 }
 
+// Decyzja o AP w zadaniu timera: zaplon albo brak sieci domowej (po AP_PO_S) = AP; inaczej tylko STA.
 static void ap_timer_cb(void *arg)
 {
     (void)arg;
-    if (!g_zl.wifi_up && g_zl.radio) {
-        ap_wlacz(true);
+    xSemaphoreTake(s_ap_stan, portMAX_DELAY);
+    if (g_zl.radio) {
+        if (s_ap_kl15 || !g_zl.wifi_up || !s_cfg.wifi_ssid[0]) {
+            if (!s_ap_on) {
+                ap_wlacz(true);  // konfiguracja do sterownika tylko przy wlaczaniu: ponowna rozlaczylaby klientow
+            }
+        } else if (s_ap_on) {
+            ap_wlacz(false);
+            esp_wifi_set_mode(WIFI_MODE_STA);
+        }
     }
+    xSemaphoreGive(s_ap_stan);
+}
+
+static void ap_za(uint64_t us)
+{
+    xSemaphoreTake(s_ap_mux, portMAX_DELAY);
+    esp_timer_stop(s_ap_timer);  // ESP_ERR_INVALID_STATE = nie chodzil; to w porzadku
+    esp_err_t e = esp_timer_start_once(s_ap_timer, us);
+    xSemaphoreGive(s_ap_mux);
+    if (e != ESP_OK) {
+        ESP_LOGE(TAG, "timer AP nie wystartowal: %s", esp_err_to_name(e));
+    }
+}
+
+static void ap_stop(void)
+{
+    xSemaphoreTake(s_ap_mux, portMAX_DELAY);
+    esp_timer_stop(s_ap_timer);
+    xSemaphoreGive(s_ap_mux);
 }
 
 static void reconnect_cb(void *arg)
@@ -702,9 +862,8 @@ static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
         }
         if (g_zl.radio) {
             esp_timer_start_once(s_reconnect, (uint64_t)s_backoff_s * 1000000ULL);
-            if (!s_ap_on) {  // wyjechalismy z zasiegu domu: po 30 s bez sieci wlasny AP
-                esp_timer_stop(s_ap_timer);
-                esp_timer_start_once(s_ap_timer, AP_PO_S * 1000000ULL);
+            if (!s_ap_on) {  // wyjechalismy z zasiegu domu: po 30 s bez sieci wlasny AP (przy zaplonie od razu)
+                ap_za(s_ap_kl15 ? KL15_AP_US : AP_PO_S * 1000000ULL);
             }
         }
         s_backoff_s = MIN(s_backoff_s * 2, 60);  // poza domem szukamy sieci coraz rzadziej
@@ -715,11 +874,18 @@ static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
         g_zl.wifi_up = true;
         s_backoff_s = 5;
         s_rozlaczenia = 0;
-        esp_timer_stop(s_ap_timer);
+        ap_stop();
         zl_event("WIFI %s polaczone, strona: http://" IPSTR "/ (zoe.local)",
                  s_uzywam_wifi2 ? s_cfg.wifi2_ssid : s_cfg.wifi_ssid, IP2STR(&e->ip_info.ip));
-        ap_wlacz(false);
-        esp_wifi_set_mode(WIFI_MODE_STA);  // niezaleznie od flagi: siec domowa jest, AP ma nie byc
+        // Pod zamkiem: zaplon wlaczony w trakcie = timer AP czeka i decyduje po nas, ze swiezym s_ap_kl15.
+        xSemaphoreTake(s_ap_stan, portMAX_DELAY);
+        if (s_ap_kl15) {
+            ap_za(KL15_AP_US);  // zaplon: AP zostaje obok sieci domowej (APSTA)
+        } else {
+            ap_wlacz(false);
+            esp_wifi_set_mode(WIFI_MODE_STA);  // niezaleznie od flagi: siec domowa jest, AP ma nie byc
+        }
+        xSemaphoreGive(s_ap_stan);
         start_sntp();
     }
 }
@@ -751,6 +917,7 @@ void zl_net_radio(bool on)
         // esp_wifi_stop nie zmienia trybu: po APSTA wrocilby AP przy wyzerowanej fladze,
         // wiec tryb i konfiguracje ustawiamy jawnie przed kazdym startem radia.
         bool tylko_ap = !s_cfg.wifi_ssid[0];
+        xSemaphoreTake(s_ap_stan, portMAX_DELAY);
         s_ap_on = false;
         g_zl.ap_aktywny = false;
         if (tylko_ap) {
@@ -758,19 +925,23 @@ void zl_net_radio(bool on)
         } else {
             esp_wifi_set_mode(WIFI_MODE_STA);
         }
+        xSemaphoreGive(s_ap_stan);
         esp_wifi_start();
         if (!tylko_ap) {
-            esp_timer_start_once(s_ap_timer, AP_PO_S * 1000000ULL);
+            ap_za(s_ap_kl15 ? KL15_AP_US : AP_PO_S * 1000000ULL);
         }
         zl_event("WIFI radio wlaczone");
     } else {
-        esp_timer_stop(s_ap_timer);
+        ap_stop();
         esp_timer_stop(s_reconnect);
+        xSemaphoreTake(s_ap_stan, portMAX_DELAY);  // trwajacy ap_timer_cb konczy; nastepny zobaczy radio=false
         s_ap_on = false;
         g_zl.ap_aktywny = false;
+        xSemaphoreGive(s_ap_stan);
         g_zl.wifi_up = false;
         esp_wifi_stop();
-        zl_event("WIFI radio wylaczone (auto spi %lu min)", (unsigned long)s_cfg.wifi_po_usnieciu_min);
+        zl_event("WIFI radio wylaczone (auto spi %lu min, bez pobierania %lu min)",
+                 (unsigned long)s_cfg.wifi_po_usnieciu_min, (unsigned long)s_cfg.wifi_po_pobraniu_min);
     }
 }
 
@@ -781,6 +952,15 @@ void zl_net_parametry(const zl_config_t *cfg)
     strcpy(s_cfg.ntfy_user, cfg->ntfy_user);
     strcpy(s_cfg.ntfy_pass, cfg->ntfy_pass);
     s_cfg.wifi_po_usnieciu_min = cfg->wifi_po_usnieciu_min;
+    s_cfg.wifi_po_pobraniu_min = cfg->wifi_po_pobraniu_min;
+}
+
+void zl_net_kl15(bool on)
+{
+    s_ap_kl15 = on;
+    if (s_wifi_init && g_zl.radio && s_cfg.wifi_ssid[0]) {
+        ap_za(KL15_AP_US);  // decyzja w ap_timer_cb (jedno miejsce dla AP poza startem radia)
+    }
 }
 
 void zl_net_start(const zl_config_t *cfg)
@@ -794,6 +974,9 @@ void zl_net_start(const zl_config_t *cfg)
     esp_netif_set_hostname(s_sta, "zoe");
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&init));
+    s_ap_mux = xSemaphoreCreateMutex();  // przed rejestracja zdarzen i timerami: oba zamki uzywane w nich
+    s_ap_stan = xSemaphoreCreateMutex();
+    ESP_ERROR_CHECK(s_ap_mux && s_ap_stan ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_wifi, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_wifi, NULL));
     const esp_timer_create_args_t t = {.callback = reconnect_cb, .name = "wifi"};

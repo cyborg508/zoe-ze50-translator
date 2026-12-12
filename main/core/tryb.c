@@ -36,7 +36,21 @@ void zl_tryb_awaria(zl_tryb_t *t)
     przelot(t, true);
 }
 
-zl_tryb_ev_t zl_tryb_tick(zl_tryb_t *t, int64_t now_us, bool s1_nasz, bool auto_spi, bool styk)
+bool zl_tryb_zadanie(zl_tryb_t *t, bool automat, bool s1_nasz, bool bateria_milczy, bool auto_spi)
+{
+    if (!automat) {
+        t->auto_przejal = false;  // po powrocie do AUTOMATU zaczynamy od NAGRYWARKI
+        return s1_nasz;
+    }
+    if (auto_spi) {
+        t->auto_przejal = false;
+    } else if (bateria_milczy) {
+        t->auto_przejal = true;
+    }
+    return t->auto_przejal;
+}
+
+zl_tryb_ev_t zl_tryb_tick(zl_tryb_t *t, int64_t now_us, bool s1_nasz, bool auto_spi, bool styk, bool pilne)
 {
     bool start = t->pierwszy_tick;
     t->pierwszy_tick = false;
@@ -46,7 +60,7 @@ zl_tryb_ev_t zl_tryb_tick(zl_tryb_t *t, int64_t now_us, bool s1_nasz, bool auto_
     switch (t->stan) {
     case ZL_TS_NAGRYWARKA:
         if (s1_nasz && !t->zablokowane) {
-            if (auto_spi || start) {
+            if (auto_spi || start || pilne) {
                 t->stan = ZL_TS_WCHODZE;
                 t->t_krok_us = now_us;
                 t->wy.rel = true;

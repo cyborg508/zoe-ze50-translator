@@ -34,10 +34,14 @@ static void mark(int64_t *slot, const zl_wake_t *w, int64_t t_us)
 
 zl_wake_ev_t zl_wake_frame(zl_wake_t *w, const zl_frame_t *f)
 {
-    if (f->flags & ZL_FLAG_EXT) {
+    // Strażnik steruje trybem (AUTOMAT, S1 przy martwej baterii): dowodem są tylko pełne ramki danych.
+    if (f->flags & (ZL_FLAG_EXT | ZL_FLAG_RTR)) {
         return ZL_WAKE_NONE;
     }
     if (f->bus == ZL_BUS_AUTO && f->id == ZL_ID_EVC_WAKE) {
+        if (f->dlc != 8) {
+            return ZL_WAKE_NONE;  // jak silnik: krótka 0x423 nie budzi
+        }
         w->last_wake_us = f->t_us;
         if (!w->awake) {
             w->awake = true;
@@ -56,7 +60,8 @@ zl_wake_ev_t zl_wake_frame(zl_wake_t *w, const zl_frame_t *f)
         mark(&w->dt_tl_bms_us, w, f->t_us);
     } else if (f->bus == ZL_BUS_AUTO && is_battery_on_auto(f->id)) {
         mark(&w->dt_bat_auto_us, w, f->t_us);
-    } else if (f->bus == ZL_BUS_BMS && f->id == ZL_ID_LBC_ALIVE && w->dt_lbc_us < 0) {
+    } else if (f->bus == ZL_BUS_BMS && f->id == ZL_ID_LBC_ALIVE && f->dlc >= 6 && w->dt_lbc_us < 0) {
+        // dlc >= 6 jak zrodlo 0x0F8 w silniku (napiecie/prad w B2-B5); krótsza nie dowodzi, że LBC żyje
         mark(&w->dt_lbc_us, w, f->t_us);
         // Spóźnienie tylko wtedy, gdy alarm podniosło TO budzenie (done po FAIL);
         // alarm z poprzedniego budzenia zgasi zwykłe OK w terminie.
@@ -88,6 +93,11 @@ zl_wake_ev_t zl_wake_tick(zl_wake_t *w, int64_t now_us)
         return ZL_WAKE_SLEEP;
     }
     return ZL_WAKE_NONE;
+}
+
+bool zl_wake_bateria_milczy(const zl_wake_t *w, int64_t now_us)
+{
+    return w->awake && w->done && w->dt_lbc_us < 0 && now_us - w->last_wake_us < ZL_WAKE_SWIEZE_US;
 }
 
 static int put_ms(char *out, size_t cap, const char *name, int64_t dt_us)

@@ -1,6 +1,7 @@
 #include "konfig.h"
 
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -23,10 +24,13 @@ const char ZL_CFG_WZOR[] =
     "brama = 192.168.0.1\n"
     "dns = 192.168.0.1\n"
     "# Wlasny punkt dostepowy poza domem: zawsze http://192.168.4.1/ (haslo min. 8 znakow).\n"
+    "# Przy wlaczonym zaplonie (KL15) AP dziala zawsze, takze obok sieci domowej (panel w telefonie).\n"
     "ap_ssid = Zoe-tlumacz\n"
     "ap_haslo =\n"
     "# Radio gasnie tyle minut po usnieciu auta (0 = zawsze wlaczone).\n"
     "wifi_po_usnieciu_min = 5\n"
+    "# ...ale nie wczesniej niz tyle minut po ostatnim pobieraniu plikow (0 = nie czekaj na pobieranie).\n"
+    "wifi_po_pobraniu_min = 10\n"
     "ntp = pool.ntp.org\n"
     "\n"
     "# Haslo do konfiguracji, usuwania plikow, firmware i restartu przez przegladarke. Puste = wylaczone.\n"
@@ -39,6 +43,9 @@ const char ZL_CFG_WZOR[] =
     "ntfy_haslo =\n"
     "\n"
     "# Tlumacz (tryb NASZ, przelacznik S1).\n"
+    "# sterowanie: puszka = tryb wybiera przelacznik S1. automat = S1 ignorowany; start w NAGRYWARCE, a gdy\n"
+    "# bateria nie wstanie w alarm_s sekund od budzenia, przelaczamy na NASZ do uspienia auta. Tez z telefonu.\n"
+    "sterowanie = puszka\n"
     "# uds_bms: 1 = sami pytamy BMS po UDS (SOC, temperatury, limity).\n"
     "uds_bms = 0\n"
     "# uds_okres_ms: odstep miedzy zapytaniami.\n"
@@ -60,8 +67,9 @@ const char ZL_CFG_WZOR[] =
     "cisza_s = 30\n"
     "# Dlugi plik sesji dzielony na czesci co tyle MB.\n"
     "max_mb = 64\n"
-    "# Tyle sekund od budzenia (0x423) czekamy na LBC (0x0F8), potem alarm.\n"
-    "alarm_s = 5\n"
+    "# Tyle sekund od budzenia (0x423) czekamy na LBC (0x0F8), potem alarm. Ten sam prog: S1=NASZ\n"
+    "# dziala od razu (bez czekania na sen auta), a AUTOMAT przelacza na NASZ. Tez z telefonu.\n"
+    "alarm_s = 3\n"
     "bitrate_auto = 500000\n"
     "bitrate_bms = 500000\n"
     "\n"
@@ -75,11 +83,12 @@ void zl_cfg_defaults(zl_config_t *c)
     strcpy(c->ntp, "pool.ntp.org");
     c->cisza_s = 30;
     c->max_mb = 64;
-    c->alarm_s = 5;
+    c->alarm_s = 3;
     c->bitrate_auto = 500000;
     c->bitrate_bms = 500000;
     strcpy(c->ap_ssid, "Zoe-tlumacz");
     c->wifi_po_usnieciu_min = 5;
+    c->wifi_po_pobraniu_min = 10;
     c->uds_okres_ms = 200;
     c->bms_cisza_ms = 500;
     c->max_regen_kw = 50;
@@ -178,6 +187,13 @@ int zl_cfg_line(zl_config_t *c, const char *line)
     }
     if (!strcmp(key, "wersja")) return set_u32(&c->wersja, val, 0, 1000000000);
     if (!strcmp(key, "wifi_po_usnieciu_min")) return set_u32(&c->wifi_po_usnieciu_min, val, 0, 1440);
+    if (!strcmp(key, "wifi_po_pobraniu_min")) return set_u32(&c->wifi_po_pobraniu_min, val, 0, 1440);
+    if (!strcmp(key, "sterowanie")) {
+        if (!strcmp(val, "puszka")) c->sterowanie_automat = false;
+        else if (!strcmp(val, "automat")) c->sterowanie_automat = true;
+        else return -1;
+        return 0;
+    }
     if (!strcmp(key, "uds_okres_ms")) return set_u32(&c->uds_okres_ms, val, 50, 5000);
     if (!strcmp(key, "bms_cisza_ms")) return set_u32(&c->bms_cisza_ms, val, 100, 10000);
     if (!strcmp(key, "max_regen_kw")) return set_u32(&c->max_regen_kw, val, 1, 200);
@@ -193,4 +209,106 @@ int zl_cfg_line(zl_config_t *c, const char *line)
     if (!strcmp(key, "bitrate_bms")) return set_u32(&c->bitrate_bms, val, 50000, 1000000);
     if (!strcmp(key, "biurko")) return set_bool(&c->biurko, val);
     return 1;
+}
+
+bool zl_parsuj_u32(const char *s, uint32_t lo, uint32_t hi, uint32_t *out)
+{
+    if (!s || !*s) {
+        return false;
+    }
+    uint64_t x = 0;
+    for (const char *c = s; *c; c++) {
+        if (*c < '0' || *c > '9') {
+            return false;
+        }
+        x = x * 10 + (uint64_t)(*c - '0');
+        if (x > hi) {
+            return false;
+        }
+    }
+    if (x < lo) {
+        return false;
+    }
+    *out = (uint32_t)x;
+    return true;
+}
+
+// Linia [p, p+len) to `klucz = ...` (spacje/taby przed i po kluczu dozwolone).
+static bool linia_klucza(const char *p, size_t len, const char *klucz)
+{
+    size_t i = 0, k = strlen(klucz);
+    while (i < len && (p[i] == ' ' || p[i] == '\t')) {
+        i++;
+    }
+    if (len - i < k || strncmp(p + i, klucz, k) != 0) {
+        return false;
+    }
+    i += k;
+    while (i < len && (p[i] == ' ' || p[i] == '\t')) {
+        i++;
+    }
+    return i < len && p[i] == '=';
+}
+
+static bool dopisz(char *wy, size_t cap, size_t *n, const char *src, size_t len)
+{
+    if (*n + len >= cap) {
+        return false;
+    }
+    memcpy(wy + *n, src, len);
+    *n += len;
+    return true;
+}
+
+bool zl_cfg_podmien(const char *tekst, const char *klucz, const char *wartosc, char *wy, size_t cap)
+{
+    if (!klucz[0] || cap == 0) {
+        return false;
+    }
+    for (const char *c = klucz; *c; c++) {
+        if ((unsigned char)*c <= ' ' || *c == '=' || *c == '#') {
+            return false;
+        }
+    }
+    for (const char *c = wartosc; *c; c++) {
+        if ((unsigned char)*c < 0x20 || *c == 0x7F) {
+            return false;
+        }
+    }
+    char linia[192];
+    int ll = snprintf(linia, sizeof(linia), "%s = %s", klucz, wartosc);
+    if (ll < 0 || (size_t)ll >= sizeof(linia)) {
+        return false;
+    }
+    size_t n = 0;
+    bool byla = false;
+    const char *p = tekst;
+    while (*p) {
+        const char *e = strchr(p, '\n');
+        size_t len = e ? (size_t)(e - p) : strlen(p);
+        bool ok = linia_klucza(p, len, klucz) ? (byla = true, dopisz(wy, cap, &n, linia, (size_t)ll))
+                                              : dopisz(wy, cap, &n, p, len);
+        if (!ok || (e && !dopisz(wy, cap, &n, "\n", 1))) {
+            return false;
+        }
+        p = e ? e + 1 : p + len;
+    }
+    if (!byla) {
+        if (n > 0 && wy[n - 1] != '\n' && !dopisz(wy, cap, &n, "\n", 1)) {
+            return false;
+        }
+        if (!dopisz(wy, cap, &n, linia, (size_t)ll) || !dopisz(wy, cap, &n, "\n", 1)) {
+            return false;
+        }
+    }
+    wy[n] = '\0';
+    return true;
+}
+
+bool zl_radio_po_pobraniu(uint32_t ost_s, uint32_t teraz_s, uint32_t po_min)
+{
+    if (!po_min || !ost_s) {
+        return false;
+    }
+    return ost_s >= teraz_s || teraz_s - ost_s < po_min * 60u;
 }

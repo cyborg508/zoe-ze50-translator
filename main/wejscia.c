@@ -36,6 +36,7 @@ static zl_config_t s_cfg, s_cfg_pending;
 static volatile bool s_cfg_nowa;
 static int64_t s_spi_od_us = -1;
 static bool s_radio = true;
+static bool s_zadanie;  // ostatnie zadanie trybu (do zdarzen AUTOMATU)
 
 static bool read_raw(const input_t *in)
 {
@@ -169,7 +170,8 @@ static void tryb_zdarzenie(zl_tryb_ev_t ev)
     switch (ev) {
     case ZL_TE_NASZ:
         g_zl.kolizja = false;
-        zl_event("TRYB NASZ - stary tlumacz odciety, nadajemy%s", s_cfg.bez_nadawania ? " (bez_nadawania=1: milczymy)" : "");
+        zl_event("TRYB NASZ - stary tlumacz odciety, nadajemy%s%s", s_cfg.bez_nadawania ? " (bez_nadawania=1: milczymy)" : "",
+                 g_zl.bateria_milczy ? " (bateria nie wstala: bez czekania na sen auta)" : "");
         zl_net_notify("Zoe: tryb NASZ", "Przekazniki zalaczone, nasz tlumacz pracuje.");
         break;
     case ZL_TE_NAGRYWARKA:
@@ -190,7 +192,8 @@ static void tryb_zdarzenie(zl_tryb_ev_t ev)
         zl_net_notify("Zoe: przekaznik przyklejony", "Sprawdz K1/K2.");
         break;
     case ZL_TE_CZEKA:
-        zl_event("TRYB zadanie S1=%s czeka: auto nie spi", s_s1.state ? "NASZ" : "NAGRYWARKA");
+        zl_event("TRYB zadanie %s (%s) czeka: auto nie spi", s_zadanie ? "NASZ" : "NAGRYWARKA",
+                 s_cfg.sterowanie_automat ? "AUTOMAT" : "S1");
         break;
     default:
         break;
@@ -201,13 +204,18 @@ static void io_task(void *arg)
 {
     (void)arg;
     int styki_bez_polecenia = 0;
-    zl_event("WEJSCIA kl15=%d s1=%s styki=%s", s_kl15.state, s_s1.state ? "NASZ" : "NAGRYWARKA",
-             s_stan.state ? "ZALACZONE" : "przelot");
+    zl_event("WEJSCIA kl15=%d s1=%s styki=%s sterowanie=%s", s_kl15.state, s_s1.state ? "NASZ" : "NAGRYWARKA",
+             s_stan.state ? "ZALACZONE" : "przelot", s_cfg.sterowanie_automat ? "AUTOMAT" : "PUSZKA");
+    zl_net_kl15(s_kl15.state);
 
     for (;;) {
         int64_t now = esp_timer_get_time();
         if (s_cfg_nowa) {  // nowa konfiguracja z WWW/karty: stosujemy tutaj, w zadaniu-wlascicielu trybu
             s_cfg_nowa = false;
+            if (s_cfg.sterowanie_automat != s_cfg_pending.sterowanie_automat) {
+                zl_event("STEROWANIE %s%s", s_cfg_pending.sterowanie_automat ? "AUTOMAT" : "PUSZKA (S1)",
+                         s_tryb.stan == ZL_TS_NAGRYWARKA ? "" : " - tryb zmieni sie dopiero w snie auta");
+            }
             s_cfg = s_cfg_pending;
             zl_tryb_bms_tx(&s_tryb, s_cfg.uds_bms || s_cfg.budz_bms);
             if (s_tryb.stan == ZL_TS_NASZ && s_tryb.wy.bms_normal == s_prev.bms_normal) {
@@ -217,6 +225,7 @@ static void io_task(void *arg)
         if (debounce(&s_kl15)) {
             g_zl.kl15 = s_kl15.state;
             zl_event("KL15 %s", s_kl15.state ? "ZAL" : "wyl");
+            zl_net_kl15(s_kl15.state);  // przy zaplonie wlasny AP zawsze (panel w telefonie)
         }
         if (debounce(&s_s1)) {
             g_zl.switch_ours = s_s1.state;
@@ -234,7 +243,19 @@ static void io_task(void *arg)
         }
         g_zl.auto_spi = spi;
 
-        zl_tryb_ev_t ev = zl_tryb_tick(&s_tryb, now, s_s1.state, spi, s_stan.state);
+        // Sterowanie: PUSZKA = S1; AUTOMAT = S1 ignorowany, NASZ gdy bateria nie wstala (do snu auta).
+        // "Bateria milczy" (alarm w tym budzeniu) pozwala wejsc w NASZ bez czekania na sen auta.
+        bool milczy = g_zl.bateria_milczy;
+        bool zadanie = zl_tryb_zadanie(&s_tryb, s_cfg.sterowanie_automat, s_s1.state, milczy, spi);
+        if (s_cfg.sterowanie_automat && zadanie && !s_zadanie) {
+            zl_event("AUTOMAT bateria nie wstala w %lus - przelaczam na NASZ", (unsigned long)s_cfg.alarm_s);
+            zl_net_notify("Zoe: AUTOMAT przelacza na NASZ", "Stary tlumacz nie obudzil baterii. Przejmuje nasz.");
+        }
+        s_zadanie = zadanie;
+        g_zl.zadanie_nasz = zadanie;
+        g_zl.sterowanie_automat = s_cfg.sterowanie_automat;
+        g_zl.alarm_s = s_cfg.alarm_s;
+        zl_tryb_ev_t ev = zl_tryb_tick(&s_tryb, now, zadanie, spi, s_stan.state, milczy);
         zastosuj(&s_tryb.wy);
         zl_can_odzyskaj_busoff();  // tylko tu: to zadanie jest wlascicielem cyklu zycia wezlow
         // Koniec trybu biurkowego — tez tylko tu, zeby nie scigac sie z zastosuj() o ten sam wezel.
@@ -264,8 +285,11 @@ static void io_task(void *arg)
             zl_event("Przekaznik wrocil do przelotu");
         }
 
-        // Radio: gaśnie wifi_po_usnieciu_min po uśnięciu auta, wraca przy pierwszym ruchu.
-        if (s_cfg.wifi_po_usnieciu_min && spi && s_radio &&
+        // Radio: gaśnie wifi_po_usnieciu_min po uśnięciu auta, ale nie wcześniej niż wifi_po_pobraniu_min
+        // po ostatnim pobieraniu plików (zgrywanie nagrań po zaparkowaniu); wraca przy pierwszym ruchu.
+        bool pobiera = zl_radio_po_pobraniu(g_zl.ost_pobranie_s, (uint32_t)(now / 1000000) + 1,
+                                            s_cfg.wifi_po_pobraniu_min);
+        if (s_cfg.wifi_po_usnieciu_min && spi && s_radio && !pobiera &&
             now - s_spi_od_us >= (int64_t)s_cfg.wifi_po_usnieciu_min * 60000000LL) {
             s_radio = false;
             zl_net_radio(false);
@@ -278,7 +302,8 @@ static void io_task(void *arg)
             .sd_ok = g_zl.sd_ok,
             .sd_full = g_zl.sd_full,
             .session_active = g_zl.session_active,
-            .wake_alarm = g_zl.wake_alarm || g_zl.bms_cicho,   // 3 blyski: bateria nie wstala / BMS milczy
+            .wake_alarm = g_zl.wake_alarm || g_zl.bms_cicho ||
+                          g_zl.wstrzymane,   // 3 blyski: bateria nie wstala / BMS milczy / brak zrodla ramki
             .tryb_czeka = s_tryb.czeka,
             .relay_fault = g_zl.relay_fault || s_tryb.usterka || g_zl.kolizja ||
                            g_zl.obcy_tlumacz,  // ciagla: przekaznik / kolizja / stary tlumacz zywy

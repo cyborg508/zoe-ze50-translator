@@ -9,13 +9,20 @@
 #include "silnik.h"
 #include "slownik.h"
 
+static int64_t s_teraz_us;  // czas biezacej ramki/ticku (do zdarzen)
+static int s_tryb_nasz;     // ODTWORZ_NASZ=1: nadawanie do auta wlaczone przez cale nagranie (alarmy jak w NASZ)
+
 static void cb(zl_silnik_ev_t ev, uint32_t a, uint32_t b, void *ctx)
 {
     (void)ctx;
     static const char *const N[] = {"", "BMS_CISZA", "BMS_WROCIL", "KOLIZJA", "PRZETERM", "POZA_ZAKRESEM",
-                                    "NIEZNANE_ID", "DIAG_BEZ_ODP", "OBCY_TLUMACZ", "OBCY_373_PUSTE"};
+                                    "NIEZNANE_ID", "DIAG_BEZ_ODP", "OBCY_TLUMACZ", "OBCY_373_PUSTE",
+                                    "ZRODLO_BRAK", "ZRODLO_WROCILO"};
+    if (s_tryb_nasz && (ev == ZL_SE_KOLIZJA || ev == ZL_SE_PRZETERM)) {
+        return;  // w nagraniu nadawal stary: jego ramki to "kolizje" - nieistotne dla tej symulacji
+    }
     const char *nazwa = (unsigned)ev < sizeof(N) / sizeof(N[0]) ? N[ev] : "?";
-    printf("zdarzenie %s a=%u b=0x%X\n", nazwa, (unsigned)a, (unsigned)b);
+    printf("zdarzenie %.3f %s a=%X b=0x%X\n", (double)s_teraz_us / 1e6, nazwa, (unsigned)a, (unsigned)b);
 }
 
 static int parsuj(const char *line, zl_frame_t *f)
@@ -54,27 +61,15 @@ static int parsuj(const char *line, zl_frame_t *f)
     return 1;
 }
 
-// Cien "efektywny": porownanie naszej ramki ze stara, pomijajac okno startu (BMS niegotowy)
-// i bajty-wyjatki (HB i nierozszyfrowane 425.B0/B1) - tak liczymy, czy slownik jest poprawny.
+// Cien "efektywny": porownanie naszej ramki ze stara bajt w bajt, pomijajac tylko okno startu
+// (pierwsze 3 s po budzeniu, BMS niegotowy). Od slownika v3 bez bajtow-wyjatkow: HB i 425.B0/B1 maja reguly.
+// ODTWORZ_PRZYKLADY=N (zmienna srodowiska): wypisz N pierwszych rozjazdow kazdej ramki.
 #define OKNO_STARTU_US 3000000LL
 static int64_t s_wake_us = -1;     // poczatek ostatniego budzenia (pierwsza 0x423 po przerwie)
 static int64_t s_last423_us = -1;  // czas poprzedniej 0x423 (do wykrycia przerwy)
-typedef struct { uint32_t id; uint8_t maska; } wyjatek_t;  // maska: bity bajtow do pominiecia
-static const wyjatek_t WYJATKI[] = {
-    {0x424, 1 << 6},            // B6 = heartbeat 55/AA (faza nieznana w nasluchu)
-    {0x445, 1 << 2},            // B2 = heartbeat
-    {0x425, (1 << 0) | (1 << 1)}, // B0/B1 = nierozszyfrowany licznik/stan
-};
-static uint8_t maska_wyjatku(uint32_t id)
-{
-    for (size_t i = 0; i < sizeof(WYJATKI) / sizeof(WYJATKI[0]); i++) {
-        if (WYJATKI[i].id == id) {
-            return WYJATKI[i].maska;
-        }
-    }
-    return 0;
-}
-static uint32_t s_ef_porown[ZL_RAMKI_MAX], s_ef_rozjazd[ZL_RAMKI_MAX];
+static uint32_t s_ef_porown[ZL_RAMKI_MAX], s_ef_rozjazd[ZL_RAMKI_MAX], s_ef_bajt[ZL_RAMKI_MAX][8];
+static uint32_t s_ef_milczy[ZL_RAMKI_MAX];  // stary nadal, nasz by milczal (brak BMS / nieswieze zrodlo)
+static int s_przyklady;
 
 static void efektywny_cien(zl_silnik_t *s, const zl_frame_t *f)
 {
@@ -86,15 +81,33 @@ static void efektywny_cien(zl_silnik_t *s, const zl_frame_t *f)
         if (r->zestaw != ZL_ZESTAW_AUTO || r->id != f->id || r->dlc != f->dlc) {
             continue;
         }
+        if (!zl_silnik_gotowa(s, i, f->t_us)) {
+            s_ef_milczy[i]++;  // nie porownujemy: w aucie nasza ramka by nie wyszla
+            return;
+        }
         uint8_t nasza[8] = {0};
         zl_silnik_zbuduj(s, i, f->t_us, nasza);
-        uint8_t m = maska_wyjatku(f->id);
         s_ef_porown[i]++;
+        bool zle = false;
         for (int b = 0; b < r->dlc; b++) {
-            if (!(m & (1 << b)) && nasza[b] != f->data[b]) {
-                s_ef_rozjazd[i]++;
-                break;
+            if (nasza[b] != f->data[b]) {
+                s_ef_bajt[i][b]++;
+                zle = true;
             }
+        }
+        if (zle) {
+            if ((int)s_ef_rozjazd[i] < s_przyklady) {
+                printf("  rozjazd %03X t=%.3f nasza:", r->id, f->t_us / 1e6);
+                for (int b = 0; b < r->dlc; b++) {
+                    printf(" %02X", nasza[b]);
+                }
+                printf("  ich:");
+                for (int b = 0; b < r->dlc; b++) {
+                    printf(" %02X", f->data[b]);
+                }
+                printf("\n");
+            }
+            s_ef_rozjazd[i]++;
         }
         return;
     }
@@ -112,8 +125,15 @@ int main(int argc, char **argv)
         return 1;
     }
     FILE *wy = argc > 2 ? fopen(argv[2], "w") : NULL;
+    const char *px = getenv("ODTWORZ_PRZYKLADY");
+    s_przyklady = px ? atoi(px) : 0;
+    const char *nz = getenv("ODTWORZ_NASZ");
+    s_tryb_nasz = nz && atoi(nz);
     zl_silnik_t *s = calloc(1, sizeof(*s));
     zl_silnik_init(s, &ZL_SLOWNIK, cb, NULL);
+    if (s_tryb_nasz) {
+        zl_silnik_nadawanie(s, true, false, false);
+    }
     // Jak w aucie w NAGRYWARCE: nie nadajemy, ale liczymy, co bysmy nadali (nasz.log).
     char line[128];
     zl_frame_t f, out[16];
@@ -128,7 +148,10 @@ int main(int argc, char **argv)
             nastepny_tick = f.t_us;
         }
         while (nastepny_tick <= f.t_us) {
-            if (wy) {
+            s_teraz_us = nastepny_tick;
+            if (s_tryb_nasz) {
+                zl_silnik_tick(s, nastepny_tick, out, 16);
+            } else if (wy) {
                 zl_silnik_nadawanie(s, true, false, false);
                 int n = zl_silnik_tick(s, nastepny_tick, out, 16);
                 zl_silnik_nadawanie(s, false, false, false);
@@ -151,6 +174,7 @@ int main(int argc, char **argv)
             s_last423_us = f.t_us;
         }
         efektywny_cien(s, &f);
+        s_teraz_us = f.t_us;
         zl_silnik_odbior(s, &f);
     }
     fclose(in);
@@ -180,21 +204,26 @@ int main(int argc, char **argv)
         }
         printf("\n");
     }
-    printf("\nCIEN EFEKTYWNY (poza oknem startu %llds, bez bajtow-wyjatkow HB/425.B0-1):\n",
+    printf("\nCIEN EFEKTYWNY (poza oknem startu %llds, wszystkie bajty; tylko gdy nasza ramka by wyszla):\n",
            (long long)(OKNO_STARTU_US / 1000000));
-    uint32_t suma_p = 0, suma_r = 0;
+    uint32_t suma_p = 0, suma_r = 0, suma_m = 0;
     for (int i = 0; i < ZL_SLOWNIK.n_ramek; i++) {
-        if (!s_ef_porown[i]) {
+        if (!s_ef_porown[i] && !s_ef_milczy[i]) {
             continue;
         }
+        suma_m += s_ef_milczy[i];
         const zl_ramka_wy_t *r = &ZL_SLOWNIK.ramki[i];
-        printf("  %03X: %u porownan, rozjazdow %u (%.3f%%)\n", r->id, s_ef_porown[i], s_ef_rozjazd[i],
-               100.0 * s_ef_rozjazd[i] / s_ef_porown[i]);
+        printf("  %03X: %u porownan, rozjazdow %u (%.3f%%), nasz milczalby %u, zle bajty:", r->id, s_ef_porown[i],
+               s_ef_rozjazd[i], s_ef_porown[i] ? 100.0 * s_ef_rozjazd[i] / s_ef_porown[i] : 0.0, s_ef_milczy[i]);
+        for (int b = 0; b < r->dlc; b++) {
+            printf(" B%d=%u", b, s_ef_bajt[i][b]);
+        }
+        printf("\n");
         suma_p += s_ef_porown[i];
         suma_r += s_ef_rozjazd[i];
     }
-    printf("  RAZEM: %u porownan, %u rozjazdow (%.4f%%)\n", suma_p, suma_r,
-           suma_p ? 100.0 * suma_r / suma_p : 0.0);
+    printf("  RAZEM: %u porownan, %u rozjazdow (%.4f%%), nasz milczalby %u\n", suma_p, suma_r,
+           suma_p ? 100.0 * suma_r / suma_p : 0.0, suma_m);
 
     printf("\nSYGNALY (ostatnie wartosci):\n");
     for (int i = 0; i < ZL_SLOWNIK.n_sygnalow; i++) {

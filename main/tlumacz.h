@@ -17,3 +17,6 @@ void zl_tlumacz_czas_unix(int64_t unix_s);                             // po NTP
 void zl_tlumacz_migawka(zl_silnik_t *kopia);
 // Liczniki tłumacza do linii STAT.
 void zl_tlumacz_stat(char *out, size_t cap);
+// Ostatni konflikt "<czas> <auto|bms> <ID>#<dane>" ("" = nie bylo) i surowa ostatnia 0x388 z BMS (hex, "" = brak).
+void zl_tlumacz_konflikt_ost(char *out, size_t cap);
+void zl_tlumacz_r388(char *out, size_t cap);

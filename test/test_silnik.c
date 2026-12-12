@@ -83,24 +83,35 @@ static void test_slownik_spojnosc(void)
     }
     CHECK(syg_idx("u_pak") >= 0 && syg_idx("soc") >= 0 && syg_idx("i_pak") >= 0 && syg_idx("p_rozlad_max") >= 0);
     CHECK(s->uds && s->uds->n_did == 11 && s->uds->id_zadania == 0x18DADBF1);
-    CHECK(!strcmp(s->wersja, "2"));
+    CHECK(!strcmp(s->wersja, "3"));
     // Prad i SOC do ramek ph1 ida z broadcastu (0F8/381), nie z UDS.
     CHECK(s->sygnaly[syg_idx("i_pak")].did == 0 && s->sygnaly[syg_idx("i_pak")].id == 0x0F8);
     CHECK(s->sygnaly[syg_idx("soc")].did == 0 && s->sygnaly[syg_idx("soc")].id == 0x381);
-    // Pola ZL_ZR_KOPIA maja poprawne zrodlo i wymog swiezosci
-    bool jest_kopia = false;
+    // Pola ZL_ZR_KOPIA/MAPA maja poprawne zrodlo i wymog swiezosci; wyjscia map mieszcza sie w polu
+    bool jest_kopia = false, jest_mapa = false;
     for (int i = 0; i < s->n_ramek; i++) {
         for (int p = 0; p < s->ramki[i].n_pol; p++) {
             const zl_pole_t *f = &s->ramki[i].pola[p];
-            if (f->zrodlo == ZL_ZR_KOPIA) {
-                jest_kopia = true;
+            if (f->zrodlo == ZL_ZR_KOPIA || f->zrodlo == ZL_ZR_MAPA) {
+                jest_kopia |= f->zrodlo == ZL_ZR_KOPIA;
                 CHECK(f->zr_bus <= ZL_BUS_BMS);
                 CHECK(f->zr_wazne_ms > 0);
                 CHECK(f->zr_bit + (f->zr_dlugosc ? f->zr_dlugosc : f->dlugosc) <= 64);
+                if (f->zr_zastepcza) CHECK(f->dlugosc >= 32 || f->param < (1u << f->dlugosc));
+            }
+            if (f->zrodlo == ZL_ZR_MAPA) {
+                jest_mapa = true;
+                uint8_t zdl = f->zr_dlugosc ? f->zr_dlugosc : f->dlugosc;  // wejscie mapy to bajt
+                CHECK(f->zr_mapa != NULL && f->zr_n_mapa > 0 && zdl > 0 && zdl <= 8);
+                CHECK(f->dlugosc >= 32 || f->param < (1u << f->dlugosc));
+                for (int m = 0; m < f->zr_n_mapa; m++) {
+                    CHECK(f->dlugosc >= 32 || f->zr_mapa[2 * m + 1] < (1u << f->dlugosc));
+                    if (f->zr_maska) CHECK((f->zr_mapa[2 * m] & ~f->zr_maska) == 0);  // wejscie osiagalne po masce
+                }
             }
         }
     }
-    CHECK(jest_kopia);
+    CHECK(jest_kopia && jest_mapa);
 }
 
 static int idx_ramki(uint32_t id)
@@ -245,14 +256,15 @@ static const zl_frame_t *znajdz(const zl_frame_t *out, int n, uint32_t id)
     for (int i = 0; i < n; i++) if (out[i].id == id) return &out[i];
     return NULL;
 }
-static void check_dane(const zl_frame_t *f, const char *hex)
+static void check_dane_l(const zl_frame_t *f, const char *hex, int linia)
 {
     char got[17] = {0};
-    if (!f) { CHECK(f != NULL); return; }
-    for (int i = 0; i < f->dlc; i++) sprintf(got + 2 * i, "%02X", f->data[i]);
     checks++;
-    if (strcmp(got, hex)) { failures++; printf("FAIL %s:%d: %03X dane %s != %s\n", __FILE__, __LINE__, (unsigned)f->id, got, hex); }
+    if (!f) { failures++; printf("FAIL %s:%d: brak ramki (oczekiwane %s)\n", __FILE__, linia, hex); return; }
+    for (int i = 0; i < f->dlc; i++) sprintf(got + 2 * i, "%02X", f->data[i]);
+    if (strcmp(got, hex)) { failures++; printf("FAIL %s:%d: %03X dane %s != %s\n", __FILE__, linia, (unsigned)f->id, got, hex); }
 }
+#define check_dane(f, hex) check_dane_l((f), (hex), __LINE__)
 // Komplet ramek broadcast dajacy znany stan: U=360 V, I=+10 A, SOC=55 %, p_rozlad=100 kW,
 // regen 382.B1=0x22, temperatury 612 (Tmax 0x29, Tmin 0x28), ogniwa 4DB. 0x423 B4/B6 = 0x5D (budzenie).
 static void sygnaly_testowe(zl_silnik_t *s, int64_t t)
@@ -260,6 +272,7 @@ static void sygnaly_testowe(zl_silnik_t *s, int64_t t)
     zl_frame_t f;
     // 0x423 najpierw, jak w aucie (BMS odzywa sie po 373): pierwsze 423 po ciszy czysci cache kopii
     f = AUTOF(0x423, t, "071E00065D805DCC"); zl_silnik_odbior(s, &f); // budzenie B4/B6 = 0x5D
+    f = AUTOF(0x426, t, "00600101466B0040"); zl_silnik_odbior(s, &f); // stan 60 (czuwanie) -> 425.B0 2A
     f = BMSF(0x0F8, t, "FFFE7080BFC0BFFF"); zl_silnik_odbior(s, &f);  // U=360, I=+10 A
     f = BMSF(0x381, t, "000000064157C000"); zl_silnik_odbior(s, &f);  // soc=55 %, p_rozlad=100 kW
     f = BMSF(0x382, t, "50227F1651110053"); zl_silnik_odbior(s, &f);  // regen B1=0x22
@@ -277,21 +290,25 @@ static void test_tick_auto(void)
     CHECK_EQ(zl_silnik_tick(&s, T, out, 16), 0);          // brak danych i brak 0x423 = nic
     sygnaly_testowe(&s, T);  // sygnaly + 0x423 (brama budzenia)
     int n = zl_silnik_tick(&s, T, out, 16);
-    // 155/424/425/445/4AF/659 gotowe (4AE czeka na 0x4AE z BMS); HB (T=1 s) = 0x55
+    // 155/424/425/445/4AF/659 gotowe (4AE czeka na 0x4AE z BMS); HB: 423.B4 = 5D -> 0x55
     CHECK_EQ(n, 6);
     check_dane(znajdz(out, n, 0x155), "3387F85455F002D0");  // B0=round(1,5*0x22)=33, I=10 A, SOC 55 %, U 360 V
     check_dane(znajdz(out, n, 0x424), "114022C828665529");
-    check_dane(znajdz(out, n, 0x425), "2AFE449C3E272D12");
+    check_dane(znajdz(out, n, 0x425), "2A00449C3E272D12");  // stan 60 -> 2A, energia 381[52..60] = 0
     check_dane(znajdz(out, n, 0x445), "80555565048200");
     check_dane(znajdz(out, n, 0x4AF), "653C4B6400");
     check_dane(znajdz(out, n, 0x659), "26015712");
     CHECK(znajdz(out, n, 0x4AE) == NULL);  // brak zrodla 0x4AE z BMS
+    CHECK(zl_silnik_gotowa(&s, idx_ramki(0x155), T) && !zl_silnik_gotowa(&s, idx_ramki(0x4AE), T));
+    CHECK(!zl_silnik_gotowa(&s, idx_ramki(0x155), T + 2000000));  // BMS i 0x423 zamilkly
     CHECK_EQ(out[0].bus, ZL_BUS_AUTO); CHECK_EQ(out[0].t_us, T);
     n = zl_silnik_tick(&s, T + 10000, out, 16);
     CHECK_EQ(n, 1); CHECK_EQ(out[0].id, 0x155);          // tylko 155 (10 ms)
     n = zl_silnik_tick(&s, T + 100000, out, 16);
     CHECK_EQ(n, 4);                                        // 155/424/425/445 (100 ms)
-    n = zl_silnik_tick(&s, T + 500000, out, 16);          // faza heartbeat 0xAA
+    CHECK_EQ(znajdz(out, n, 0x424)->data[6], 0x55);       // HB nie zalezy od zegara, tylko od 423.B4
+    zl_frame_t wb2 = AUTOF(0x423, T + 450000, "071E0006B280B2CC"); zl_silnik_odbior(&s, &wb2);  // auto: B2
+    n = zl_silnik_tick(&s, T + 500000, out, 16);          // odpowiedz na B2 = 0xAA
     CHECK_EQ(znajdz(out, n, 0x424)->data[6], 0xAA);
     CHECK_EQ(znajdz(out, n, 0x445)->data[2], 0xAA);       // 445.B2 ten sam HB co 424.B6
     // 0x4AE pojawia sie, gdy BMS przysle swoje 0x4AE (kopia calej ramki); trzymamy brame 0x423 i BMS zywe
@@ -301,6 +318,14 @@ static void test_tick_auto(void)
     zl_frame_t ae2 = BMSF(0x4AE, T + 3000000, "D2B23CA0925A8884"); zl_silnik_odbior(&s, &ae2);
     n = zl_silnik_tick(&s, T + 3000000, out, 16);
     check_dane(znajdz(out, n, 0x4AE), "D2B23CA0925A8884");
+    // Znacznik FE x 8 po waznej 0x4AE kasuje kopie od razu: 4AE czeka na nastepna wazna ramke z BMS.
+    zl_frame_t fe = BMSF(0x4AE, T + 3050000, "FEFEFEFEFEFEFEFE"); zl_silnik_odbior(&s, &fe);
+    CHECK(!zl_silnik_gotowa(&s, idx_ramki(0x4AE), T + 3060000));
+    CHECK(zl_silnik_gotowa(&s, idx_ramki(0x445), T + 3060000));   // reszta ramek bez zmian
+    zl_frame_t ae3 = BMSF(0x4AE, T + 3070000, "D2B23CA0925A8884"); zl_silnik_odbior(&s, &ae3);
+    uint8_t d4ae[8]; zl_silnik_zbuduj(&s, idx_ramki(0x4AE), T + 3080000, d4ae);
+    CHECK(zl_silnik_gotowa(&s, idx_ramki(0x4AE), T + 3080000));
+    CHECK_EQ(d4ae[0], 0xD2); CHECK_EQ(d4ae[7], 0x84);
     // Bramka 0x423: po sekundzie bez budzenia cisza
     CHECK_EQ(zl_silnik_tick(&s, T + 5000000, out, 16), 0);
     // Bez nadawania: nic
@@ -378,6 +403,7 @@ static void test_kopie_swiezosc_dlc(void)
         f = BMSF(0x0F8, t, "FFFE7080BFC0BFFF"); zl_silnik_odbior(&s, &f);
         f = BMSF(0x381, t, "000000064157C000"); zl_silnik_odbior(&s, &f);
         f = AUTOF(0x423, t, "071E00065D805DCC"); zl_silnik_odbior(&s, &f);
+        f = AUTOF(0x426, t, "00600101466B0040"); zl_silnik_odbior(&s, &f);  // zrodlo stanu 425
         n = zl_silnik_tick(&s, t, out, 16);
     }
     CHECK(!znajdz(out, n, 0x155) && !znajdz(out, n, 0x424));
@@ -461,7 +487,8 @@ static void ustaw_bity(zl_frame_t *f, uint16_t bit, uint8_t len, uint32_t v)
     zl_bity_pisz(f->data, f->dlc, bit, len, ZL_KOL_MSB, v);
 }
 
-// Kodowanie dokladne po calym zakresie: SOC (13 b) -> 4*raw, prad (15 b) -> 2000+floor(d/8), U (16 b) -> raw/40.
+// Kodowanie dokladne po calym zakresie: SOC (14 b) -> 4*raw (max 40000), prad (15 b) -> 2000+floor(d/8),
+// U (16 b) -> raw/40.
 static void test_kodowanie_wyczerpujace(void)
 {
     zl_silnik_t s; ost_ev_t ev = {0};
@@ -471,13 +498,18 @@ static void test_kodowanie_wyczerpujace(void)
     uint8_t d[8];
     zl_frame_t f = BMSF(0x382, T, "50227F1651110053"); zl_silnik_odbior(&s, &f);
     int zle = 0;
-    for (uint32_t raw = 0; raw < 8192; raw++) {
+    for (uint32_t raw = 0; raw < 16384; raw++) {
         zl_frame_t g = BMSF(0x381, T, "0000000000000000");
-        ustaw_bity(&g, 39, 13, raw);
+        ustaw_bity(&g, 38, 14, raw);
         zl_silnik_odbior(&s, &g);
         zl_silnik_zbuduj(&s, i155, T, d);
-        // SOC=0x1FFF jest niedostepny: ostatnia poprawna wartosc zostaje.
-        uint32_t exp = 4 * (raw == 0x1FFF ? raw - 1 : raw);
+        // SOC=0x3FFF to znacznik "brak danych": kasuje SOC od razu (155 nie wyjdzie). 0x1FFF (81,91 %) jest WAZNE.
+        if (raw == 0x3FFF) {
+            if (s.syg[syg_idx("soc")].t_us != -1 || zl_silnik_gotowa(&s, i155, T)) zle++;
+            continue;
+        }
+        uint32_t exp = 4 * raw;
+        if (exp > 40000) exp = 40000;
         if ((((uint32_t)d[4] << 8) | d[5]) != exp) zle++;
     }
     CHECK_EQ(zle, 0);
@@ -487,6 +519,10 @@ static void test_kodowanie_wyczerpujace(void)
         g.data[4] = (uint8_t)(0x80 | (raw >> 8));
         g.data[5] = (uint8_t)raw;
         zl_silnik_odbior(&s, &g);
+        if (raw == 0x7FFF) {  // B4-B5 = FFFF: znacznik, prad skasowany
+            if (s.syg[syg_idx("i_pak")].t_us != -1) zle++;
+            continue;
+        }
         zl_silnik_zbuduj(&s, i155, T, d);
         long dd = (long)raw - 16000;
         long q = dd >= 0 ? dd / 8 : -((-dd + 7) / 8);  // floor(dd/8)
@@ -502,6 +538,10 @@ static void test_kodowanie_wyczerpujace(void)
         g.data[2] = (uint8_t)(raw >> 8);
         g.data[3] = (uint8_t)raw;
         zl_silnik_odbior(&s, &g);
+        if (raw == 0xFFFF) {  // B2-B3 = FFFF: znacznik, napiecie skasowane
+            if (s.syg[syg_idx("u_pak")].t_us != -1) zle++;
+            continue;
+        }
         zl_silnik_zbuduj(&s, i155, T, d);
         uint32_t exp = raw / 40 > 1000 ? 1000 : raw / 40;
         if ((((uint32_t)d[6] << 8) | d[7]) != exp) zle++;
@@ -509,7 +549,7 @@ static void test_kodowanie_wyczerpujace(void)
     CHECK_EQ(zle, 0);
     // przyklad z recenzji: raw 6405 -> 25620 (nie 25619)
     zl_frame_t g = BMSF(0x381, T, "0000000000000000");
-    ustaw_bity(&g, 39, 13, 6405);
+    ustaw_bity(&g, 38, 14, 6405);
     zl_silnik_odbior(&s, &g);
     zl_silnik_zbuduj(&s, i155, T, d);
     CHECK_EQ(((uint32_t)d[4] << 8) | d[5], 25620);
@@ -570,6 +610,56 @@ static void test_cien_kolizje_nieznane(void)
     CHECK_EQ(s.kolizje[ZL_BUS_BMS], 1);
 }
 
+typedef struct { const zl_silnik_t *s; int n, n_ogon; zl_silnik_ev_t ev; uint32_t b; } ogon_ev_t;
+static void cb_ogon(zl_silnik_ev_t ev, uint32_t a, uint32_t b, void *ctx)
+{
+    (void)a;
+    ogon_ev_t *o = ctx;
+    if (ev != ZL_SE_OBCY_TLUMACZ && ev != ZL_SE_KOLIZJA) return;
+    o->n++; o->ev = ev; o->b = b;
+    if (o->s->ogon_wyjscia) o->n_ogon++;
+}
+
+// Astra 12.12: kolizje / obce UDS z ostatniej sekundy przed wyjsciem z NASZ ida do logu przy wyjsciu (z flaga
+// ogon_wyjscia = bez alarmu), a nie tickiem juz w NAGRYWARCE.
+static void test_ogony_przy_wyjsciu_z_nasz(void)
+{
+    zl_silnik_t s; ogon_ev_t ev = {.s = &s};
+    zl_silnik_init(&s, &ZL_SLOWNIK, cb_ogon, &ev);
+    const int64_t T = 1000000;
+    zl_frame_t out[16];
+    zl_silnik_w_nasz(&s, true);
+    zl_frame_t q = ramka(ZL_BUS_BMS, 0x18DADBF1, T, "021003FFFFFFFFFF", ZL_FLAG_EXT);
+    zl_silnik_odbior(&s, &q);
+    q.t_us = T + 300000; zl_silnik_odbior(&s, &q);
+    q.t_us = T + 600000; zl_silnik_odbior(&s, &q);
+    CHECK_EQ(ev.n, 1); CHECK_EQ(ev.n_ogon, 0);
+    zl_silnik_w_nasz(&s, false);                          // awaryjne wyjscie przed uplywem sekundy
+    CHECK_EQ(ev.n, 2); CHECK_EQ(ev.n_ogon, 1); CHECK_EQ(ev.ev, ZL_SE_OBCY_TLUMACZ); CHECK_EQ(ev.b, 2);
+    CHECK(!s.ogon_wyjscia); CHECK_EQ(s.uds_od_zgl, 0);
+    zl_silnik_tick(&s, T + 3000000, out, 16);
+    CHECK_EQ(ev.n, 2);                                    // tick w NAGRYWARCE nic juz nie dopisuje
+    zl_silnik_w_nasz(&s, false);                          // drugie wyjscie (juz poza NASZ): nic
+    CHECK_EQ(ev.n, 2);
+    // kolizje: to samo
+    zl_silnik_w_nasz(&s, true);
+    zl_silnik_nadawanie(&s, true, false, false);
+    zl_frame_t k = AUTOF(0x155, T + 4000000, "3387F85455F002D0");
+    zl_silnik_odbior(&s, &k);
+    k.t_us = T + 4100000; zl_silnik_odbior(&s, &k);
+    CHECK_EQ(s.kolizje[ZL_BUS_AUTO], 2);
+    CHECK_EQ(ev.n, 3); CHECK_EQ(ev.n_ogon, 1); CHECK_EQ(ev.ev, ZL_SE_KOLIZJA);
+    zl_silnik_w_nasz(&s, false);
+    CHECK_EQ(ev.n, 4); CHECK_EQ(ev.n_ogon, 2); CHECK_EQ(ev.ev, ZL_SE_KOLIZJA);
+    zl_silnik_nadawanie(&s, false, false, false);
+    zl_silnik_tick(&s, T + 7000000, out, 16);
+    CHECK_EQ(ev.n, 4);
+    // ponowne wejscie w NASZ: pierwszy obcy UDS od razu do logu, bez ogona
+    zl_silnik_w_nasz(&s, true);
+    q.t_us = T + 7100000; zl_silnik_odbior(&s, &q);
+    CHECK_EQ(ev.n, 5); CHECK_EQ(ev.n_ogon, 2); CHECK_EQ(ev.b, 1);
+}
+
 // Tryb NASZ: obce 0x373 i UDS na U2 = zywy stary tlumacz; polityka budz_ustap.
 static void test_obcy_tlumacz(void)
 {
@@ -622,6 +712,8 @@ static void test_obcy_tlumacz(void)
     CHECK_EQ(s.obcy_373, 100); CHECK_EQ(ev.ev, ZL_SE_OBCY_TLUMACZ); CHECK_EQ(ev.b, 0xC140B2B2u);
     zl_silnik_nadawanie(&s, false, true, false);
     CHECK_EQ(zl_silnik_tick(&s, T + 1400000, out, 16), 0);
+    // dalej bez naszego 373: po ponownym wejsciu w NASZ pierwsza KOLIZJA idzie do logu od razu i nadpisalaby ev
+    zl_silnik_nadawanie(&s, false, false, false);
     zl_silnik_w_nasz(&s, false);
     zl_silnik_w_nasz(&s, true);
     ev.ev = ZL_SE_BMS_CISZA;
@@ -633,6 +725,31 @@ static void test_obcy_tlumacz(void)
     CHECK_EQ(ev.ev, ZL_SE_OBCY_TLUMACZ);
     zl_silnik_w_nasz(&s, false);
     zl_silnik_w_nasz(&s, true);
+    // Astra 12.12: kazde obce UDS liczone, do logu najwyzej 1/s z licznikiem, ogon dopisany w ticku
+    {
+        zl_silnik_t u; ost_ev_t ue = {0};
+        zl_silnik_init(&u, &ZL_SLOWNIK, cb_test, &ue);
+        zl_silnik_w_nasz(&u, true);
+        zl_frame_t q = ramka(ZL_BUS_BMS, 0x18DADBF1, T, "021003FFFFFFFFFF", ZL_FLAG_EXT);
+        zl_silnik_odbior(&u, &q);
+        CHECK_EQ(ue.n, 1); CHECK_EQ(ue.ev, ZL_SE_OBCY_TLUMACZ); CHECK_EQ(ue.a, 0x18DADBF1); CHECK_EQ(ue.b, 1);
+        q.t_us = T + 400000; zl_silnik_odbior(&u, &q);
+        q.t_us = T + 800000; zl_silnik_odbior(&u, &q);
+        CHECK_EQ(ue.n, 1);                                   // w tej sekundzie bez nowego wpisu
+        q.t_us = T + 1000000; zl_silnik_odbior(&u, &q);
+        CHECK_EQ(ue.n, 2); CHECK_EQ(ue.b, 3);                // 0,4 / 0,8 / 1,0 s - zadne nie zginelo
+        q.t_us = T + 5000000; zl_silnik_odbior(&u, &q);
+        CHECK_EQ(ue.n, 3); CHECK_EQ(ue.b, 1);                // kilka sekund pozniej: od razu nowy wpis
+        q.t_us = T + 5300000; zl_silnik_odbior(&u, &q);
+        zl_frame_t o[16];
+        zl_silnik_tick(&u, T + 5900000, o, 16);
+        CHECK_EQ(ue.n, 3);
+        zl_silnik_tick(&u, T + 6000000, o, 16);              // ogon po sekundzie
+        CHECK_EQ(ue.n, 4); CHECK_EQ(ue.ev, ZL_SE_OBCY_TLUMACZ); CHECK_EQ(ue.b, 1);
+        zl_silnik_tick(&u, T + 9000000, o, 16);
+        CHECK_EQ(ue.n, 4);
+        CHECK_EQ(u.obcy_uds, 6); CHECK_EQ(zl_silnik_konflikty(&u), 6);
+    }
     zl_frame_t krotka = BMSF(0x373, T + 1450000, "00005D5D");
     zl_silnik_odbior(&s, &krotka);
     CHECK_EQ(ev.ev, ZL_SE_OBCY_373_PUSTE);
@@ -642,6 +759,7 @@ static void test_obcy_tlumacz(void)
     ev.n = 0;
     for (int k = 0; k < 20; k++) zl_silnik_odbior(&s, &krotka);
     CHECK_EQ(ev.n, 0);
+    zl_silnik_nadawanie(&s, false, true, false);
     w.t_us = T + 1450000;
     zl_silnik_odbior(&s, &w);
     n = zl_silnik_tick(&s, T + 1450001, out, 16);
@@ -785,16 +903,16 @@ static void test_krotkie_ramki_i_fc(void)
 
 static void test_markery_i_powrot(void)
 {
-    const uint32_t ids[] = {0x0F8, 0x0F8, 0x381, 0x381, 0x382, 0x612, 0x612};
+    const uint32_t ids[] = {0x0F8, 0x0F8, 0x381, 0x381, 0x382, 0x612, 0x612, 0x4AE};
     const char *dane[] = {"0000FFFF00000000", "00000000FFFF0000", "00000000001FFF00",
                           "0000000FFC000000", "00FF000000000000", "007F000000000000",
-                          "00007F0000000000"};
+                          "00007F0000000000", "FEFEFEFEFEFEFEFE"};
     for (unsigned j = 0; j < sizeof(ids) / sizeof(ids[0]); j++) {
         zl_silnik_t s;
         zl_silnik_init(&s, &ZL_SLOWNIK, NULL, NULL);
         zl_silnik_nadawanie(&s, true, false, false);
         zl_frame_t f = BMSF(ids[j], 1000000, dane[j]);
-        if (j == 2) zl_bity_pisz(f.data, 8, 39, 13, ZL_KOL_MSB, 0x1FFF);
+        if (j == 2) zl_bity_pisz(f.data, 8, 38, 14, ZL_KOL_MSB, 0x3FFF);  // SOC 14 b: brak danych
         zl_silnik_odbior(&s, &f);
         CHECK_EQ(s.last_bms_rx_us, -1);
         for (int k = 0; k < s.n_kopie; k++) CHECK_EQ(s.kopie[k].t_us, -1);
@@ -813,6 +931,385 @@ static void test_markery_i_powrot(void)
     CHECK_EQ(zl_silnik_tick(&s, 1000000, out, 16), 0);
 }
 
+// Reguly slownika v3 potwierdzone na nagraniach 10-12.12 (s18/s24/s27/s28).
+static void test_reguly_v3(void)
+{
+    const int64_t T = 1000000;
+    int i424 = idx_ramki(0x424), i425 = idx_ramki(0x425), i445 = idx_ramki(0x445);
+    uint8_t d[8];
+    zl_frame_t f;
+    // --- 425.B0[7:1] = stan z 426.B1 & E0, 425.B0[0]:B1 = 381 bity 52..60 (energia) ---
+    struct { const char *b1; uint8_t b0; } stany[] = {
+        {"00", 0x25}, {"08", 0x25}, {"10", 0x25},  // uspienie / wylaczanie -> 24
+        {"60", 0x2B}, {"68", 0x2B}, {"70", 0x2B},  // czuwanie / jazda -> 2A
+        {"A0", 0x0B}, {"A8", 0x0B},                // ladowanie -> 0A
+        {"20", 0x2B}, {"C0", 0x2B},                // nie widziane w nagraniach -> domyslnie 2A
+    };
+    for (unsigned k = 0; k < sizeof(stany) / sizeof(stany[0]); k++) {
+        zl_silnik_t s;
+        zl_silnik_init(&s, &ZL_SLOWNIK, NULL, NULL);
+        f = AUTOF(0x423, T, "071D00065D805DD9"); zl_silnik_odbior(&s, &f);
+        char h426[17];
+        snprintf(h426, sizeof(h426), "00%s0101466B0040", stany[k].b1);
+        f = AUTOF(0x426, T, h426); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x381, T, "0000000000000000");
+        ustaw_bity(&f, 38, 14, 7796);   // SOC 77,96 % (wazne)
+        ustaw_bity(&f, 52, 9, 0x181);   // energia 38,5 kWh
+        zl_silnik_odbior(&s, &f);
+        zl_silnik_zbuduj(&s, i425, T, d);
+        CHECK_EQ(d[0], stany[k].b0);
+        CHECK_EQ(d[1], 0x81);
+        CHECK_EQ(d[2], 0x44); CHECK_EQ(d[7], 0x12);
+    }
+    // --- 425 przed waznym 0x381: 1FE (jak stary), nieswieze 381 tez 1FE; 426 wymagane do nadania ---
+    {
+        zl_silnik_t s;
+        zl_silnik_init(&s, &ZL_SLOWNIK, NULL, NULL);
+        zl_silnik_nadawanie(&s, true, false, false);
+        f = AUTOF(0x423, T, "071D00065D805DD9"); zl_silnik_odbior(&s, &f);
+        f = AUTOF(0x426, T, "00600101466B0040"); zl_silnik_odbior(&s, &f);
+        zl_silnik_zbuduj(&s, i425, T, d);
+        CHECK_EQ(d[0], 0x2B); CHECK_EQ(d[1], 0xFE);                    // brak 381 -> 2BFE
+        f = BMSF(0x381, T, "FFFFFFFFFFFFFFFF"); zl_silnik_odbior(&s, &f); // znacznik "brak danych"
+        zl_silnik_zbuduj(&s, i425, T, d);
+        CHECK_EQ(d[0], 0x2B); CHECK_EQ(d[1], 0xFE);
+        f = BMSF(0x381, T + 50000, "0000000000000000");
+        ustaw_bity(&f, 38, 14, 9000); ustaw_bity(&f, 52, 9, 0x1D3);   // 90 %, 46,7 kWh
+        zl_silnik_odbior(&s, &f);
+        zl_silnik_zbuduj(&s, i425, T + 50000, d);
+        CHECK_EQ(d[0], 0x2B); CHECK_EQ(d[1], 0xD3);
+        zl_silnik_zbuduj(&s, i425, T + 50000 + 600000, d);              // 381 starsze niz 500 ms
+        CHECK_EQ(d[0], 0x2B); CHECK_EQ(d[1], 0xFE);
+    }
+    {
+        // Bez 0x426 ramka 425 nie wychodzi (reszta tak); z 426 wychodzi; 426 nieswieze > 1 s -> znowu nie.
+        zl_silnik_t s; ost_ev_t ev = {0};
+        zl_silnik_init(&s, &ZL_SLOWNIK, cb_test, &ev);
+        zl_silnik_nadawanie(&s, true, false, false);
+        zl_frame_t out[16];
+        f = AUTOF(0x423, T, "071E00065D805DCC"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x0F8, T, "FFFE7080BFC0BFFF"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x381, T, "000000064157C000"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x382, T, "50227F1651110053"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x612, T, "3C29281F"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x4DB, T, "A63A56"); zl_silnik_odbior(&s, &f);
+        int n = zl_silnik_tick(&s, T, out, 16);
+        CHECK(znajdz(out, n, 0x424) && znajdz(out, n, 0x445) && !znajdz(out, n, 0x425));
+        f = AUTOF(0x426, T + 10000, "00A00101463D0080"); zl_silnik_odbior(&s, &f);  // ladowanie
+        n = zl_silnik_tick(&s, T + 100000, out, 16);
+        check_dane(znajdz(out, n, 0x425), "0A00449C3E272D12");
+        for (int k = 2; k <= 13; k++) {   // 1,2 s bez 426, reszta plynie
+            int64_t t = T + k * 100000;
+            f = AUTOF(0x423, t, "071E00065D805DCC"); zl_silnik_odbior(&s, &f);
+            f = BMSF(0x0F8, t, "FFFE7080BFC0BFFF"); zl_silnik_odbior(&s, &f);
+            f = BMSF(0x381, t, "000000064157C000"); zl_silnik_odbior(&s, &f);
+            f = BMSF(0x382, t, "50227F1651110053"); zl_silnik_odbior(&s, &f);
+            n = zl_silnik_tick(&s, t, out, 16);
+        }
+        CHECK(znajdz(out, n, 0x424) && !znajdz(out, n, 0x425));
+    }
+    // --- 0x381 z DLC 7: SOC (bity 38..51) jest, energii (52..60) brak. Ramka ma odswiezac SOC i 155,
+    //     a 425 dostaje 1FE (recenzja Astry 12.12: energia nie moze blokowac SOC). Od startu i po DLC 8. ---
+    {
+        zl_silnik_t s; ost_ev_t ev = {0};
+        zl_silnik_init(&s, &ZL_SLOWNIK, cb_test, &ev);
+        zl_silnik_nadawanie(&s, true, false, false);
+        int i155 = idx_ramki(0x155);
+        zl_frame_t out[16];
+        f = AUTOF(0x423, T, "071E00065D805DCC"); zl_silnik_odbior(&s, &f);
+        f = AUTOF(0x426, T, "00600101466B0040"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x0F8, T, "FFFE7080BFC0BFFF"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x382, T, "50227F1651110053"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x612, T, "3C29281F"); zl_silnik_odbior(&s, &f);
+        f = BMSF(0x381, T, "000000064157C0");  // DLC 7, SOC 55 %
+        zl_silnik_odbior(&s, &f);
+        int n = zl_silnik_tick(&s, T, out, 16);
+        check_dane(znajdz(out, n, 0x155), "3387F85455F002D0");      // SOC 55 % mimo DLC 7
+        check_dane(znajdz(out, n, 0x425), "2BFE449C3E272D12");      // energii brak -> 1FE
+        // DLC 8 z energia 0x181, potem znowu DLC 7 z innym SOC: SOC sie zmienia, energia wraca do 1FE
+        f = BMSF(0x381, T + 100000, "0000000000000000");
+        ustaw_bity(&f, 38, 14, 5500); ustaw_bity(&f, 52, 9, 0x181);
+        zl_silnik_odbior(&s, &f);
+        zl_silnik_zbuduj(&s, i155, T + 100000, d);
+        CHECK_EQ(((uint32_t)d[4] << 8) | d[5], 22000);
+        zl_silnik_zbuduj(&s, i425, T + 100000, d);
+        CHECK_EQ(d[0], 0x2B); CHECK_EQ(d[1], 0x81);
+        f = BMSF(0x381, T + 200000, "00000000000000");
+        ustaw_bity(&f, 38, 14, 6000);
+        zl_silnik_odbior(&s, &f);
+        zl_silnik_zbuduj(&s, i155, T + 200000, d);
+        CHECK_EQ(((uint32_t)d[4] << 8) | d[5], 24000);
+        CHECK(zl_silnik_gotowa(&s, i155, T + 200000));
+        zl_silnik_zbuduj(&s, i425, T + 200000, d);
+        CHECK_EQ(d[0], 0x2B); CHECK_EQ(d[1], 0xFE);
+        // 0x381 krotsza niz SOC (DLC 6) dalej nie wchodzi do cache: SOC zostaje 60 %
+        f = BMSF(0x381, T + 300000, "000000064157");
+        zl_silnik_odbior(&s, &f);
+        zl_silnik_zbuduj(&s, i155, T + 300000, d);
+        CHECK_EQ(((uint32_t)d[4] << 8) | d[5], 24000);
+    }
+    // --- heartbeat: 424.B6 = 445.B2 = f(423.B4): 5D -> 55, B2 -> AA, inne -> 55; niezalezny od zegara ---
+    {
+        zl_silnik_t s;
+        zl_silnik_init(&s, &ZL_SLOWNIK, NULL, NULL);
+        struct { const char *h423; uint8_t hb; } hb[] = {
+            {"071D00065D805DD9", 0x55}, {"071D0006B280B2D9", 0xAA}, {"071D000600800000", 0x55},
+            {"071D0006B280B2D9", 0xAA}, {"071D00065D805DD9", 0x55}};
+        for (unsigned k = 0; k < sizeof(hb) / sizeof(hb[0]); k++) {
+            int64_t t = T + (int64_t)k * 500000;
+            f = AUTOF(0x423, t, hb[k].h423); zl_silnik_odbior(&s, &f);
+            zl_silnik_zbuduj(&s, i424, t + 250000, d);   // polowa okresu: stary HB z zegara by sie zmienil
+            CHECK_EQ(d[6], hb[k].hb);
+            zl_silnik_zbuduj(&s, i445, t + 250000, d);
+            CHECK_EQ(d[2], hb[k].hb);
+        }
+    }
+}
+
+// MAPA z zr_dlugosc = 0: wejscie ma dlugosc pola (kontrakt slownik.h), takze dla wymogu DLC zrodla.
+static void test_mapa_domyslna_dlugosc(void)
+{
+    static const uint8_t pary[] = {0xA, 0x1, 0x3, 0x2};
+    static const zl_ramka_wy_t ramki[] = {
+        {ZL_BUS_AUTO, 0x7AA, 100, 1, ZL_ZESTAW_AUTO, 1, {
+            {.bit = 0, .dlugosc = 4, .kolejnosc = ZL_KOL_MSB, .zrodlo = ZL_ZR_MAPA, .sygnal = -1, .skala = 1.0f,
+             .max = 0xFFFFFFFFu, .zr_id = 0x7AB, .zr_bit = 4, .zr_bus = ZL_BUS_AUTO, .zr_dlugosc = 0,
+             .zr_wazne_ms = 1000, .zr_mapa = pary, .zr_n_mapa = 2, .param = 0xF},
+        }},
+    };
+    const zl_slownik_t sl = {.wersja = "t", .data = "t", .ramki = ramki, .n_ramek = 1};
+    zl_silnik_t s;
+    zl_silnik_init(&s, &sl, NULL, NULL);
+    CHECK_EQ(s.n_kopie, 1);
+    CHECK_EQ(s.kopie[0].wymagane_bity, 8);  // zr_bit 4 + dlugosc 4
+    uint8_t d[1];
+    zl_frame_t f = AUTOF(0x7AB, 1000000, "5A");   // bity 4..7 = 0xA -> 1
+    zl_silnik_odbior(&s, &f);
+    zl_silnik_zbuduj(&s, 0, 1000000, d);
+    CHECK_EQ(d[0] >> 4, 0x1);
+    f = AUTOF(0x7AB, 1100000, "F3");             // 0x3 -> 2
+    zl_silnik_odbior(&s, &f);
+    zl_silnik_zbuduj(&s, 0, 1100000, d);
+    CHECK_EQ(d[0] >> 4, 0x2);
+    f = AUTOF(0x7AB, 1200000, "07");             // brak pary -> param 0xF
+    zl_silnik_odbior(&s, &f);
+    zl_silnik_zbuduj(&s, 0, 1200000, d);
+    CHECK_EQ(d[0] >> 4, 0xF);
+    zl_silnik_zbuduj(&s, 0, 1200000 + 1100000, d);  // zrodlo starsze niz 1 s -> param
+    CHECK_EQ(d[0] >> 4, 0xF);
+}
+
+// Dziennik zdarzen do testow kolizji i wstrzymanych ramek (czyta stan silnika w chwili zdarzenia).
+typedef struct {
+    zl_silnik_t *s;
+    int n_kol, n_brak, n_wroc;
+    uint32_t od_zgl[8], ids[8], brak_a, brak_b;
+} log_ev_t;
+static void cb_log(zl_silnik_ev_t ev, uint32_t a, uint32_t b, void *ctx)
+{
+    log_ev_t *l = ctx;
+    if (ev == ZL_SE_KOLIZJA && l->n_kol < 8) {
+        l->od_zgl[l->n_kol] = l->s->kol_od_zgl[a];
+        l->ids[l->n_kol] = b;
+        l->n_kol++;
+    }
+    if (ev == ZL_SE_ZRODLO_BRAK) { l->n_brak++; l->brak_a = a; l->brak_b = b; }
+    if (ev == ZL_SE_ZRODLO_WROCILO) l->n_wroc++;
+}
+
+// Astra HIGH 1 (06.12): znacznik "brak danych" po waznej wartosci kasuje ja od razu (nie po waznosci).
+static void test_marker_uniewaznia(void)
+{
+    zl_silnik_t s;
+    zl_silnik_init(&s, &ZL_SLOWNIK, NULL, NULL);
+    zl_silnik_nadawanie(&s, true, false, false);
+    const int64_t T = 1000000;
+    sygnaly_testowe(&s, T);
+    int i155 = idx_ramki(0x155), i424 = idx_ramki(0x424);
+    CHECK(zl_silnik_gotowa(&s, i155, T) && zl_silnik_gotowa(&s, i424, T));
+    // 382.B1 = FF po waznej: 155 i 424 od razu niegotowe (wczesniej stara wartosc zylaby jeszcze 1 s)
+    zl_frame_t f = BMSF(0x382, T + 10000, "50FF7F1651110053"); zl_silnik_odbior(&s, &f);
+    CHECK(!zl_silnik_gotowa(&s, i155, T + 10000) && !zl_silnik_gotowa(&s, i424, T + 10000));
+    f = BMSF(0x382, T + 20000, "50227F1651110053"); zl_silnik_odbior(&s, &f);
+    CHECK(zl_silnik_gotowa(&s, i155, T + 20000) && zl_silnik_gotowa(&s, i424, T + 20000));
+    // Za krotka 382 (uszkodzona ramka, nie znacznik) nie kasuje ostatniej dobrej
+    f = BMSF(0x382, T + 30000, "50"); zl_silnik_odbior(&s, &f);
+    CHECK(zl_silnik_gotowa(&s, i155, T + 30000) && zl_silnik_gotowa(&s, i424, T + 30000));
+    // 612 z 7F (temperatura niedostepna): stoi 424, 155 (bez 612) dalej idzie; wraca z wazna 612
+    float v; uint32_t wiek; bool p;
+    CHECK(zl_silnik_sygnal(&s, syg_idx("t_max_612"), T + 30000, &v, &wiek, &p));
+    CHECK_NEAR(v, 1.0, 0.001);                                  // 612.B1 = 0x29 -> 1 C
+    CHECK(zl_silnik_sygnal(&s, syg_idx("t_min_612"), T + 30000, &v, &wiek, &p));
+    CHECK_NEAR(v, 0.0, 0.001);                                  // 612.B2 = 0x28 -> 0 C
+    f = BMSF(0x612, T + 40000, "3C7F281F"); zl_silnik_odbior(&s, &f);
+    CHECK(!zl_silnik_gotowa(&s, i424, T + 40000) && zl_silnik_gotowa(&s, i155, T + 40000));
+    CHECK(!zl_silnik_sygnal(&s, syg_idx("t_max_612"), T + 40000, &v, &wiek, &p));  // znacznik kasuje sygnal
+    f = BMSF(0x612, T + 50000, "3CA9101F"); zl_silnik_odbior(&s, &f);
+    CHECK(zl_silnik_gotowa(&s, i424, T + 50000));
+    CHECK(zl_silnik_sygnal(&s, syg_idx("t_max_612"), T + 50000, &v, &wiek, &p) && fabs(v - 129.0) < 0.001);
+    CHECK(zl_silnik_sygnal(&s, syg_idx("t_min_612"), T + 50000, &v, &wiek, &p) && fabs(v + 24.0) < 0.001);
+    // 0F8 z FFFF w napieciu: cala ramka niewazna -> u_pak i i_pak skasowane, 155 stoi do nastepnej 0F8
+    f = BMSF(0x0F8, T + 60000, "FFFEFFFFBFC0BFFF"); zl_silnik_odbior(&s, &f);
+    CHECK(!zl_silnik_sygnal(&s, syg_idx("u_pak"), T + 60000, &v, &wiek, &p));
+    CHECK(!zl_silnik_sygnal(&s, syg_idx("i_pak"), T + 60000, &v, &wiek, &p));
+    CHECK(!zl_silnik_gotowa(&s, i155, T + 60000));
+    f = BMSF(0x0F8, T + 70000, "FFFE7080BFC0BFFF"); zl_silnik_odbior(&s, &f);
+    CHECK(zl_silnik_gotowa(&s, i155, T + 70000));
+    // 381 z SOC = 3FFF: SOC skasowany od razu, 155 stoi
+    f = BMSF(0x381, T + 80000, "000000064157C000");
+    zl_bity_pisz(f.data, 8, 38, 14, ZL_KOL_MSB, 0x3FFF);
+    zl_silnik_odbior(&s, &f);
+    CHECK(!zl_silnik_sygnal(&s, syg_idx("soc"), T + 80000, &v, &wiek, &p));
+    CHECK(!zl_silnik_gotowa(&s, i155, T + 80000));
+}
+
+// Astra HIGH 2 (06.12): zanik samego zrodla kopii (382) przy zywym BMS = alarm, a nie cicha przerwa w 155/424.
+static void test_zanik_zrodla(void)
+{
+    zl_silnik_t s; log_ev_t l = {.s = &s};
+    zl_silnik_init(&s, &ZL_SLOWNIK, cb_log, &l);
+    zl_silnik_nadawanie(&s, true, false, false);
+    zl_frame_t out[16], f;
+    const int64_t T = 1000000;
+    int i155 = idx_ramki(0x155), i424 = idx_ramki(0x424), i4ae = idx_ramki(0x4AE);
+    sygnaly_testowe(&s, T);
+    int n = zl_silnik_tick(&s, T, out, 16);
+    CHECK(znajdz(out, n, 0x155) && znajdz(out, n, 0x424));
+    for (int k = 1; k <= 200; k++) {  // 2 s: 382 milczy, reszta BMS i auto zyje
+        int64_t t = T + k * 10000;
+        if (k % 4 == 0) { f = BMSF(0x0F8, t, "FFFE7080BFC0BFFF"); zl_silnik_odbior(&s, &f); }
+        if (k % 10 == 0) {
+            f = BMSF(0x381, t, "000000064157C000"); zl_silnik_odbior(&s, &f);
+            f = AUTOF(0x423, t, "071E00065D805DCC"); zl_silnik_odbior(&s, &f);
+            f = AUTOF(0x426, t, "00600101466B0040"); zl_silnik_odbior(&s, &f);
+        }
+        if (k % 100 == 0) { f = BMSF(0x612, t, "3C29281F"); zl_silnik_odbior(&s, &f); }
+        zl_silnik_tick(&s, t, out, 16);
+        if (k * 10000 < 1500000) CHECK_EQ(l.n_brak, 0);  // 382 wazne 1 s + 0,5 s zanim alarm
+    }
+    CHECK_EQ(l.n_brak, 2);  // 155 i 424, kazda dokladnie raz
+    CHECK_EQ(l.brak_b, 0x382);
+    CHECK(s.wstrzymana[i155] && s.wstrzymana[i424]);
+    CHECK(!s.wstrzymana[i4ae]);  // 4AE nigdy nie wyszla (brak 4AE z BMS) - to nie zanik
+    CHECK_EQ(s.zrodlo_braki, 2);
+    // 382 wraca: obie ramki znow wychodza, po jednym zdarzeniu powrotu
+    f = BMSF(0x382, T + 2010000, "50227F1651110053"); zl_silnik_odbior(&s, &f);
+    n = zl_silnik_tick(&s, T + 2010000, out, 16);
+    CHECK(znajdz(out, n, 0x155) && znajdz(out, n, 0x424));
+    CHECK_EQ(l.n_wroc, 2);
+    CHECK(!s.wstrzymana[i155] && !s.wstrzymana[i424]);
+    // Wylaczenie nadawania zeruje stan: wstrzymana/nadana nie przechodza do nastepnej aktywacji
+    zl_silnik_nadawanie(&s, false, false, false);
+    zl_silnik_tick(&s, T + 2020000, out, 16);
+    CHECK(!s.nadana[i155] && s.niegotowa_od_us[i155] == -1);
+}
+
+// Kazda kolizja liczona; do logu najwyzej 1/s na magistrale z liczba od poprzedniego wpisu, reszte dopisuje tick.
+static void test_kolizje_logowanie(void)
+{
+    zl_silnik_t s; log_ev_t l = {.s = &s};
+    zl_silnik_init(&s, &ZL_SLOWNIK, cb_log, &l);
+    zl_silnik_w_nasz(&s, true);
+    zl_silnik_nadawanie(&s, true, false, false);
+    zl_frame_t out[16];
+    const int64_t T = 1000000;
+    for (int k = 0; k < 100; k++) {  // 100 obcych 155 w 0,5 s
+        zl_frame_t f = AUTOF(0x155, T + k * 5000, "3387F85455F002D0");
+        zl_silnik_odbior(&s, &f);
+    }
+    CHECK_EQ(l.n_kol, 1); CHECK_EQ(l.od_zgl[0], 1); CHECK_EQ(l.ids[0], 0x155);
+    CHECK_EQ(s.kolizje[ZL_BUS_AUTO], 100);
+    CHECK_EQ(s.kol_od_zgl[ZL_BUS_AUTO], 99);
+    CHECK_EQ(s.kol_ost[ZL_BUS_AUTO].t_us, T + 99 * 5000);
+    zl_silnik_tick(&s, T + 900000, out, 16);
+    CHECK_EQ(l.n_kol, 1);
+    zl_silnik_tick(&s, T + 1000000, out, 16);   // sekunda od wpisu: dopisane pozostale 99
+    CHECK_EQ(l.n_kol, 2); CHECK_EQ(l.od_zgl[1], 99); CHECK_EQ(l.ids[1], 0x155);
+    CHECK_EQ(s.kol_od_zgl[ZL_BUS_AUTO], 0);
+    zl_silnik_tick(&s, T + 3000000, out, 16);   // nic nowego = nic do logu
+    CHECK_EQ(l.n_kol, 2);
+    zl_frame_t f = AUTOF(0x424, T + 3000000, "114022C828665529"); zl_silnik_odbior(&s, &f);
+    CHECK_EQ(l.n_kol, 3); CHECK_EQ(l.od_zgl[2], 1); CHECK_EQ(l.ids[2], 0x424);
+    CHECK_EQ(zl_silnik_konflikty(&s), 101);
+}
+
+// Kontrolka "na czym jade": SEN / NIKT / STARY / NASZ / KONFLIKT.
+static void test_kto_tlumaczy(void)
+{
+    zl_silnik_t s;
+    zl_silnik_init(&s, &ZL_SLOWNIK, NULL, NULL);
+    zl_frame_t out[16];
+    const int64_t T = 1000000;
+    CHECK_EQ(zl_silnik_kto(&s, T), ZL_KTO_SEN);
+    zl_frame_t w = AUTOF(0x423, T, "071E00065D805DCC"); zl_silnik_odbior(&s, &w);
+    CHECK_EQ(zl_silnik_kto(&s, T), ZL_KTO_NIKT);                  // auto budzi, nikt nie odpowiada
+    zl_frame_t zla = AUTOF(0x155, T + 5000, "3387F854");           // krotka 155: nie dowod
+    zl_silnik_odbior(&s, &zla);
+    CHECK_EQ(zl_silnik_kto(&s, T + 5000), ZL_KTO_NIKT);
+    zla = AUTOF(0x155, T + 6000, "0000000000000000");
+    zla.flags = ZL_FLAG_RTR;                                       // RTR 155 (dlc 8): nie dowod
+    zl_silnik_odbior(&s, &zla);
+    CHECK_EQ(zl_silnik_kto(&s, T + 6000), ZL_KTO_NIKT);
+    zl_frame_t st = AUTOF(0x155, T + 10000, "3387F85455F002D0"); zl_silnik_odbior(&s, &st);
+    CHECK_EQ(zl_silnik_kto(&s, T + 20000), ZL_KTO_STARY);         // NAGRYWARKA: 155 od starego
+    CHECK_EQ(zl_silnik_kto(&s, T + 1020000), ZL_KTO_SEN);         // 0x423 zamilklo
+    w.t_us = T + 1100000; zl_silnik_odbior(&s, &w);
+    CHECK_EQ(zl_silnik_kto(&s, T + 1100000), ZL_KTO_NIKT);        // stary milczy > 1 s
+    zl_silnik_w_nasz(&s, true);
+    zl_silnik_nadawanie(&s, true, true, false);
+    sygnaly_testowe(&s, T + 1200000);
+    zl_silnik_tick(&s, T + 1200000, out, 16);
+    CHECK_EQ(zl_silnik_kto(&s, T + 1200000), ZL_KTO_NASZ);
+    st.t_us = T + 1300000; zl_silnik_odbior(&s, &st);             // obca 155 przy naszym nadawaniu
+    CHECK_EQ(zl_silnik_kto(&s, T + 1300000), ZL_KTO_KONFLIKT);
+    sygnaly_testowe(&s, T + 3400000);                             // konflikt sprzed > 2 s
+    zl_silnik_tick(&s, T + 3400000, out, 16);
+    CHECK_EQ(zl_silnik_kto(&s, T + 3400000), ZL_KTO_NASZ);
+    zl_frame_t ob = BMSF(0x373, T + 3500000, "C1405D5D00000020"); zl_silnik_odbior(&s, &ob);  // stary na U2
+    CHECK_EQ(zl_silnik_kto(&s, T + 3500000), ZL_KTO_KONFLIKT);
+    CHECK(zl_silnik_konflikty(&s) >= 2);
+    CHECK(!strcmp(zl_kto_nazwa(ZL_KTO_KONFLIKT), "konflikt") && !strcmp(zl_kto_nazwa(ZL_KTO_SEN), "sen"));
+    CHECK(!strcmp(zl_kto_nazwa(ZL_KTO_STARY), "stary") && !strcmp(zl_kto_nazwa(ZL_KTO_NASZ), "nasz"));
+    CHECK(!strcmp(zl_kto_nazwa(ZL_KTO_NIKT), "nikt"));
+    // NASZ bez nadawania (bez_nadawania=1): nikt nie tlumaczy
+    zl_silnik_nadawanie(&s, false, false, false);
+    sygnaly_testowe(&s, T + 5600000);
+    zl_silnik_tick(&s, T + 5600000, out, 16);
+    CHECK_EQ(zl_silnik_kto(&s, T + 5600000), ZL_KTO_NIKT);
+    // ...a obca pelna 155 do auta w tym trybie = stary dociera do auta mimo K1: KONFLIKT, nie STARY (Astra 12.12)
+    uint32_t kol = s.kolizje[ZL_BUS_AUTO];
+    zla = AUTOF(0x155, T + 5650000, "3387F854");                  // krotka / RTR dalej nie sa dowodem
+    zl_silnik_odbior(&s, &zla);
+    zla = AUTOF(0x155, T + 5660000, "0000000000000000"); zla.flags = ZL_FLAG_RTR;
+    zl_silnik_odbior(&s, &zla);
+    CHECK_EQ(s.kolizje[ZL_BUS_AUTO], kol);
+    CHECK_EQ(zl_silnik_kto(&s, T + 5660000), ZL_KTO_NIKT);
+    st.t_us = T + 5700000; zl_silnik_odbior(&s, &st);
+    CHECK_EQ(s.kolizje[ZL_BUS_AUTO], kol + 1);
+    CHECK_EQ(zl_silnik_kto(&s, T + 5700000), ZL_KTO_KONFLIKT);
+    // poza NASZ ta sama ramka to zwykly cien starego (NAGRYWARKA), bez konfliktu
+    zl_silnik_w_nasz(&s, false);
+    st.t_us = T + 8000000; zl_silnik_odbior(&s, &st);
+    CHECK_EQ(s.kolizje[ZL_BUS_AUTO], kol + 1);
+}
+
+// Astra 12.12: jedna obca 0x373 w NASZ przy nadawaniu budzenia = jeden konflikt (nie obcy_373 + kolizja).
+static void test_obca_373_liczona_raz(void)
+{
+    zl_silnik_t s;
+    zl_silnik_init(&s, &ZL_SLOWNIK, NULL, NULL);
+    const int64_t T = 1000000;
+    zl_silnik_w_nasz(&s, true);
+    zl_silnik_nadawanie(&s, false, true, false);
+    zl_frame_t wazna = BMSF(0x373, T, "C1405D5D00000020"); zl_silnik_odbior(&s, &wazna);
+    zl_frame_t pusta = BMSF(0x373, T + 100000, "C140FFFF00000020"); zl_silnik_odbior(&s, &pusta);
+    CHECK_EQ(s.obcy_373, 1); CHECK_EQ(s.obcy_373_puste, 1);
+    CHECK_EQ(s.kolizje[ZL_BUS_BMS], 0);
+    CHECK_EQ(zl_silnik_konflikty(&s), 2);
+    zl_frame_t w = AUTOF(0x423, T + 100000, "071E00065D805DCC"); zl_silnik_odbior(&s, &w);
+    CHECK_EQ(zl_silnik_kto(&s, T + 100000), ZL_KTO_KONFLIKT);   // konflikt dalej widoczny
+}
+
 int main(void)
 {
     test_bity();
@@ -826,6 +1323,7 @@ int main(void)
     test_budzenie_bms();
     test_cien_kolizje_nieznane();
     test_obcy_tlumacz();
+    test_ogony_przy_wyjsciu_z_nasz();
     test_markery_i_powrot();
     test_karencja_bms();
     test_kopie_swiezosc_dlc();
@@ -834,6 +1332,13 @@ int main(void)
     test_limit_regen();
     test_uds_aktywny();
     test_krotkie_ramki_i_fc();
+    test_reguly_v3();
+    test_mapa_domyslna_dlugosc();
+    test_marker_uniewaznia();
+    test_zanik_zrodla();
+    test_kolizje_logowanie();
+    test_kto_tlumaczy();
+    test_obca_373_liczona_raz();
     printf("test_silnik: %d sprawdzen, %d bledow\n", checks, failures);
     return failures ? 1 : 0;
 }

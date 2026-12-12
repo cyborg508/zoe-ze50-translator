@@ -72,12 +72,12 @@ a { color: var(--accent); }
   <div class="banner" id="banner"></div>
 
   <div class="tiles">
+    <div class="tile"><div class="k">Tłumaczy</div><div class="v" id="kto">–</div><div class="s" id="kto_s"></div></div>
     <div class="tile"><div class="k">Tryb</div><div class="v" id="tryb">–</div><div class="s" id="tryb_s"></div></div>
     <div class="tile"><div class="k">Sieć</div><div class="v" id="siec">–</div><div class="s" id="siec_s"></div></div>
     <div class="tile"><div class="k">Sesja</div><div class="v" id="sesja">–</div><div class="s" id="sesja_s"></div></div>
     <div class="tile"><div class="k">Budzenia baterii</div><div class="v" id="budz">–</div><div class="s" id="budz_s"></div></div>
     <div class="tile"><div class="k">Karta SD</div><div class="v" id="sd">–</div><div class="s" id="sd_s"></div></div>
-    <div class="tile"><div class="k">KL15 / auto</div><div class="v" id="kl15">–</div><div class="s" id="wifi"></div></div>
   </div>
 
   <section>
@@ -101,6 +101,7 @@ a { color: var(--accent); }
     <h2>Tłumacz</h2>
     <div class="tiles" id="tl"></div>
     <p class="hint" id="nieznane"></p>
+    <p class="hint" id="konf"></p>
   </section>
 
   <section>
@@ -110,9 +111,9 @@ a { color: var(--accent); }
         <th>B4</th><th>B5</th><th>B6</th><th>B7</th><th>ostatnia nasza / ich</th></tr></thead>
       <tbody id="cien"></tbody>
     </table></div>
-    <p class="hint">B6 w 0x424 i B2 w 0x445 to heartbeat 55/AA (faza nieznana w nasłuchu), a B0/B1 w 0x425 to
-      nierozszyfrowany licznik/stan — tam niepełna zgodność jest normalna. Również 0x155 B2 (prąd) i B4-5 (SOC)
-      mają ~1 % rozjazdu z próbkowania 0x0F8/0x381. Pozostałe bajty poniżej 90 % na pomarańczowo = słownik do poprawy.</p>
+    <p class="hint">Od słownika v3 wszystkie bajty mają reguły (heartbeat 0x424 B6 / 0x445 B2 = odpowiedź na 0x423 B4,
+      0x425 B0/B1 = stan z 0x426 + energia z 0x381) — poza 3 s po budzeniu oczekiwane ~100 %. Wyjątek: 0x155 B2/B7
+      (prąd/napięcie) ~1 % rozjazdu z chwili próbkowania 0x0F8. Bajty poniżej 90 % na pomarańczowo = słownik do poprawy.</p>
   </section>
 
   <section>
@@ -178,7 +179,10 @@ async function stan() {
     if (s.tryb_usterka) alarms.push('Usterka przekaźnika — przelot fabryczny, zmień S1 by ponowić');
     if (s.bms_cicho) alarms.push('BMS milczy — tłumacz nie nadaje do auta');
     if (s.obcy_tlumacz) alarms.push('Stary tłumacz żyje na U2 (0x373/UDS) w trybie NASZ — sprawdź K1');
-    if (s.alarm_budzenia) alarms.push('Bateria nie wstała przy ostatnim budzeniu');
+    if (s.tlumaczy === 'konflikt') alarms.push('KONFLIKT: w trybie NASZ nadaje też stary tłumacz — ' + (s.konflikt_ost || ''));
+    if (s.wstrzymane && s.wstrzymane.length) alarms.push('Wstrzymane ramki do auta (BMS nie przysyła źródła): ' + s.wstrzymane.join(', '));
+    if (s.bateria_milczy) alarms.push(`Bateria nie wstała w ${s.alarm_s} s od budzenia (brak 0x0F8)`);
+    else if (s.alarm_budzenia) alarms.push('Bateria nie wstała przy ostatnim budzeniu');
     if (!s.sd) alarms.push('Brak karty SD — nic nie jest zapisywane');
     else if (s.sd_pelna) alarms.push('Karta SD prawie pełna');
     const b = $('banner');
@@ -188,7 +192,15 @@ async function stan() {
 
     const TRYBY = ['Nagrywarka', 'wchodzę…', 'NASZ', 'wychodzę…'];
     $('tryb').innerHTML = s.tryb === 2 ? '<span class="ok">NASZ</span>' : TRYBY[s.tryb] || '?';
-    $('tryb_s').textContent = `S1: ${s.s1_nasz ? 'NASZ' : 'nagrywarka'}` + (s.tryb_czeka ? ' · czeka: auto nie śpi' : '') +
+    const KTO = {sen: ['auto śpi', ''], nikt: ['NIKT', 'warn'], stary: ['STARY', 'ok'], nasz: ['NASZ', 'ok'], konflikt: ['KONFLIKT', 'bad']};
+    const kto = KTO[s.tlumaczy];
+    $('kto').innerHTML = kto ? `<span class="${kto[1]}">${kto[0]}</span>` : '–';
+    $('kto_s').textContent = `KL15 ${s.kl15 ? 'zał.' : 'wył.'} · ${s.auto_spi ? 'auto śpi' : 'auto nie śpi'}`;
+    $('konf').textContent = s.sterowanie === undefined ? '' :
+      `Ostatni konflikt: ${s.konflikt_ost || 'brak'}` + (s.r388 ? ` · ostatnia 0x388 z BMS: ${s.r388}` : '');
+    const ster = s.sterowanie === 'automat' ? 'AUTOMAT (S1 ignorowany)' : `PUSZKA · S1: ${s.s1_nasz ? 'NASZ' : 'nagrywarka'}`;
+    $('tryb_s').textContent = (s.sterowanie === undefined ? `S1: ${s.s1_nasz ? 'NASZ' : 'nagrywarka'}` : ster) +
+      (s.alarm_s ? ` · próg ${s.alarm_s} s` : '') + (s.tryb_czeka ? ' · czeka: auto nie śpi' : '') +
       (s.tryb_usterka ? ' · USTERKA przekaźnika' : '') + ` · styki ${s.styki ? 'zał.' : 'przelot'}` +
       ` · ${s.nadawanie ? 'nadaje' : 'nie nadaje'}` + (s.bms_cicho ? ' · BMS MILCZY' : '');
     $('siec').textContent = s.ap ? 'AP 192.168.4.1' : (s.ip ? s.ip : 'brak');
@@ -201,6 +213,7 @@ async function stan() {
       ['przeterminowania', t.przeterm], ['obcy tłumacz 373/UDS/puste', t.obcy.join(' / ')],
       ['diag 79B bez odp.', t.diag_bez_odp], ['UDS wys/odp/brak', t.uds.join(' / ')],
       ['TX ok/błąd', `${s.tx_ok[0] + s.tx_ok[1]} / ${s.tx_fail[0] + s.tx_fail[1] + s.tx_odrz[0] + s.tx_odrz[1]}`]]
+      .concat(s.sterowanie === undefined ? [] : [['konflikty', s.konflikty], ['wstrzymane ramki', s.wstrzymane.length ? s.wstrzymane.join(', ') : '0']])
       .map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
     $('nieznane').textContent = t.nieznane.length ? 'Nieznane ID od auta: ' + t.nieznane.map(n => `${n.id} (${n.n})`).join(', ') : 'Nieznanych ID od auta: brak';
     const pct = (a, n) => n ? Math.round(100 * a / n) + '%' : '–';
@@ -214,8 +227,6 @@ async function stan() {
     $('budz_s').textContent = `nieudane: ${s.nieudane}`;
     $('sd').innerHTML = s.sd ? `${(s.sd_wolne_mb / 1024).toFixed(1)} GB` : '<span class="bad">brak</span>';
     $('sd_s').textContent = s.sd ? `wolne z ${(s.sd_razem_mb / 1024).toFixed(1)} GB` : '';
-    $('kl15').innerHTML = s.kl15 ? '<span class="ok">zał.</span>' : 'wył.';
-    $('wifi').textContent = s.auto_spi ? 'auto śpi' : 'auto nie śpi';
 
     $('bus').innerHTML = [['AUTO', 'can0'], ['BMS', 'can1']].map(([n, c], i) =>
       `<tr><td>${n} <small>${c}</small></td><td class="n">${num(s.rx[i])}</td>` +

@@ -1,4 +1,5 @@
-// Maszyna trybu NAGRYWARKA <-> NASZ. S1 = zadanie; zmiana tylko gdy auto spi (albo przy starcie).
+// Maszyna trybu NAGRYWARKA <-> NASZ. Zadanie (S1 albo AUTOMAT, patrz zl_tryb_zadanie); zmiana tylko gdy
+// auto spi, przy starcie albo od razu, gdy bateria nie wstala (pilne) - wtedy stary i tak nie dziala.
 // Wynik = polecenia dla warstwy sprzetowej (wejscia.c): cewki, Rs, tryb wezlow, nadawanie.
 #pragma once
 #include <stdbool.h>
@@ -32,7 +33,8 @@ typedef struct {
     bool    bms_tx_potrzebne;
     bool    czeka;
     bool    usterka;
-    bool    zablokowane;      // po usterce: nie ponawiamy, dopoki S1 nie wroci na NAGRYWARKA
+    bool    zablokowane;      // po usterce: nie ponawiamy, dopoki zadanie nie wroci na NAGRYWARKA
+    bool    auto_przejal;     // AUTOMAT: bateria nie wstala w tym czuwaniu auta -> NASZ do snu auta
     bool    pierwszy_tick;
     int64_t t_krok_us;
     int64_t t_styk_brak_us;   // -1 = styk jest
@@ -42,6 +44,12 @@ void zl_tryb_init(zl_tryb_t *t, bool bms_tx_potrzebne);
 void zl_tryb_bms_tx(zl_tryb_t *t, bool potrzebne);  // zmiana uds_bms/budz_bms w locie
 // Sprzet odmowil (np. wezel TWAI nie wstal): natychmiast przelot + usterka + blokada do zmiany S1.
 void zl_tryb_awaria(zl_tryb_t *t);
-// Co ~10 ms. s1_nasz = S1 w pozycji NASZ; auto_spi = KL15 wyl. i cisza >= cisza_s; styk = K2b zalaczony.
-zl_tryb_ev_t zl_tryb_tick(zl_tryb_t *t, int64_t now_us, bool s1_nasz, bool auto_spi, bool styk);
+// Zadanie trybu wg sterowania (cfg `sterowanie`, pamietane w ESP):
+//  PUSZKA (automat=false): S1 decyduje.
+//  AUTOMAT (automat=true): S1 ignorowany. Start i kazde budzenie w NAGRYWARCE; bateria_milczy (w tym
+//  budzeniu minelo alarm_s bez 0x0F8) przelacza na NASZ i trzyma go do snu auta (auto_spi).
+bool zl_tryb_zadanie(zl_tryb_t *t, bool automat, bool s1_nasz, bool bateria_milczy, bool auto_spi);
+// Co ~10 ms. zadanie_nasz = wynik zl_tryb_zadanie; auto_spi = KL15 wyl. i cisza >= cisza_s; styk = K2b
+// zalaczony; pilne = bateria nie wstala: wejscie w NASZ bez czekania na sen auta. Wyjscie zawsze w snie.
+zl_tryb_ev_t zl_tryb_tick(zl_tryb_t *t, int64_t now_us, bool zadanie_nasz, bool auto_spi, bool styk, bool pilne);
 const char *zl_tryb_nazwa(const zl_tryb_t *t);  // "NAGRYWARKA" / "wchodze" / "NASZ" / "wychodze"

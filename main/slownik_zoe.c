@@ -1,6 +1,11 @@
-// Slownik Zoe ph1 <-> ZE50, wersja 2 (06.12.2026). Zrodlo: pierwsze nagrania obu magistral starego
+// Slownik Zoe ph1 <-> ZE50, wersja 3 (12.12.2026). Zrodlo: pierwsze nagrania obu magistral starego
 // tlumacza w aucie (s00013, s00014 z 06.12.2026). Rozklad ramek ph1 155/424/425/445 oraz budzenia 373
 // odwzorowany bajt w bajt na tych nagraniach (patrz docs/tlumacz-v1.md).
+// v3 (nagrania 10-12.12: ladowanie do 100 % s24, jazda s27, usypianie s18/s27/s28):
+//  - SOC w 0x381 ma 14 bitow (bity 38..51), nie 13 - stare 13 b przekrecalo sie przy 81,92 %;
+//  - heartbeat 424.B6/445.B2 to odpowiedz na wyzwanie auta 423.B4: 5D -> 55, B2 -> AA;
+//  - 425.B0[7:1] = stan z 426.B1 & E0 (00 -> 24, 60 -> 2A, A0 -> 0A), 425.B0[0]:B1 = 0x381 bity 52..60
+//    (energia, 0,1 kWh/bit), 0x1FE zanim 0x381 jest wazne.
 //
 // Rozmieszczenie pol: numeracja bitow MSB-first (bit 0 = najstarszy bit bajtu 0), jak w CanZE.
 // Prad i SOC ida teraz z ramek broadcast (0F8, 381) - UDS do BMS domyslnie wylaczone.
@@ -9,7 +14,7 @@
 // Indeksy sygnalow = kolejnosc w tablicy SYGNALY.
 enum {
     // broadcast ZE50 (can1) - zrodla ramek ph1
-    S_HVIL, S_U_PAK, S_I_PAK, S_U_OGN_MAX, S_U_OGN_MIN, S_SOC, S_P_ROZLAD,
+    S_HVIL, S_U_PAK, S_I_PAK, S_U_OGN_MAX, S_U_OGN_MIN, S_SOC, S_P_ROZLAD, S_T_MAX_612, S_T_MIN_612,
     // odczyty UDS (opcjonalne, uds_bms=1) - tylko podglad/log, nie wchodza do ramek ph1
     S_SOC_UZYT, S_SOH, S_U_PAK_UDS, S_T_SR, S_T_MIN, S_T_MAX,
     S_P_LAD_MAX, S_P_REGEN_MAX, S_P_ROZLAD_UDS, S_I_PAK_UDS, S_KONIEC_LAD, S_U_12V_BMS,
@@ -31,10 +36,15 @@ static const zl_sygnal_t SYGNALY[S_N] = {
     [S_I_PAK]        = {"i_pak",        BMS, 0x0F8, 0,      33, 15, MSB, false, 1.0f / 32,    16000,  -500,  500,     200,  "A"},
     [S_U_OGN_MAX]    = {"u_ogn_max",    BMS, 0x4DB, 0,      0,  12, MSB, false, 1.0f,         -1000,  1000,  5000,    500,  "mV"},
     [S_U_OGN_MIN]    = {"u_ogn_min",    BMS, 0x4DB, 0,      12, 12, MSB, false, 1.0f,         -1000,  1000,  5000,    500,  "mV"},
-    // SOC: bity 39..51 (13 b) x 0,01 %
-    [S_SOC]          = {"soc",          BMS, 0x381, 0,      39, 13, MSB, false, 0.01f,        0,      0,     100,     500,  "%"},
+    // SOC: bity 38..51 (14 b) x 0,01 %; 0x3FFF = brak danych (zrodlo_dostepne). Do v2 bylo 13 b od 39 -
+    // powyzej 81,91 % wartosc przekrecala sie do 0 (nagranie s24: bit 38 0->1 przy 81,91 %).
+    [S_SOC]          = {"soc",          BMS, 0x381, 0,      38, 14, MSB, false, 0.01f,        0,      0,     100,     500,  "%"},
     // limit rozladowania: bity 28..37 (10 b) x 0,25 kW -> 424.B3
     [S_P_ROZLAD]     = {"p_rozlad_max", BMS, 0x381, 0,      28, 10, MSB, false, 0.25f,        0,      0,     260,     500,  "kW"},
+    // temperatury pakietu z broadcastu 0x612 (co 1 s): B1 = Tmax+40, B2 = Tmin+40 [C]; 7F = brak danych.
+    // Tylko podglad (telefon/strona) - do 424 ida kopia bajtow (KOPIA), nie te sygnaly.
+    [S_T_MAX_612]    = {"t_max_612",    BMS, 0x612, 0,      8,  8,  MSB, false, 1.0f,         40,     -40,   215,     2500, "C"},
+    [S_T_MIN_612]    = {"t_min_612",    BMS, 0x612, 0,      16, 8,  MSB, false, 1.0f,         40,     -40,   215,     2500, "C"},
     // --- odczyty UDS (gdy uds_bms=1); dekodowane biernie, kto by nie pytal ---
     [S_SOC_UZYT]     = {"soc_uzyt",     BMS, ODP_ID, 0x9002, 0, 16, MSB, false, 0.01f,        0,      0,     100,     3000, "%"},
     [S_SOH]          = {"soh",          BMS, ODP_ID, 0x9003, 0, 16, MSB, false, 0.01f,        0,      0,     100,     3000, "%"},
@@ -72,12 +82,31 @@ static const zl_sygnal_t SYGNALY[S_N] = {
     {.bit = b_, .dlugosc = l_, .kolejnosc = MSB, .zrodlo = ZL_ZR_KOPIA, .sygnal = -1, .skala = 1.0f, .max = mx_, \
      .zr_id = zi_, .zr_bit = zbt_, .zr_bus = zb_, .zr_dlugosc = zl_, .zr_wazne_ms = wz_, \
      .zr_mnoznik = mn_, .zr_dzielnik = dz_}
-// Waznosc zrodel kopii: 382 co 100 ms, 612 co 1 s (2,5 okresu), 423 jak bramka budzenia, 4AE co ~3 s, 381 co 100 ms.
+// Kopia jak KOPIA, ale gdy zrodla brak albo jest nieswieze: pole = zs_ i ramka i tak wychodzi.
+#define KOPIA_Z(b_, l_, zb_, zi_, zbt_, wz_, zs_) \
+    {.bit = b_, .dlugosc = l_, .kolejnosc = MSB, .zrodlo = ZL_ZR_KOPIA, .sygnal = -1, .skala = 1.0f, \
+     .max = 0xFFFFFFFFu, .zr_id = zi_, .zr_bit = zbt_, .zr_bus = zb_, .zr_wazne_ms = wz_, \
+     .zr_zastepcza = true, .param = zs_}
+// Mapa: (zrodlo[zl_ bitow od zbt_] & mk_) -> wartosc z par mp_ (n_ par); brak pary/zrodla = dom_.
+#define MAPA(b_, l_, zb_, zi_, zbt_, zl_, mk_, mp_, n_, dom_, wz_) \
+    {.bit = b_, .dlugosc = l_, .kolejnosc = MSB, .zrodlo = ZL_ZR_MAPA, .sygnal = -1, .skala = 1.0f, \
+     .max = 0xFFFFFFFFu, .zr_id = zi_, .zr_bit = zbt_, .zr_bus = zb_, .zr_dlugosc = zl_, .zr_wazne_ms = wz_, \
+     .zr_maska = mk_, .zr_mapa = mp_, .zr_n_mapa = n_, .param = dom_}
+// Waznosc zrodel kopii: 382 co 100 ms, 612 co 1 s (2,5 okresu), 423 jak bramka budzenia, 4AE co ~3 s, 381 co 100 ms,
+// 426 co 100 ms.
 #define WAZNE_382 1000
 #define WAZNE_612 2500
 #define WAZNE_423 1000
 #define WAZNE_4AE 10000
 #define WAZNE_381 500
+#define WAZNE_426 1000
+
+// Heartbeat (s24/s27: 100 % ramek po 1 ramce opoznienia): auto co 0,5 s przelacza 423.B4 5D <-> B2,
+// stary tlumacz odpowiada w 424.B6 i 445.B2: 5D -> 55, B2 -> AA. Inna wartosc (nie widziana) -> 55.
+static const uint8_t MAPA_HB_423[] = {0x5D, 0x55, 0xB2, 0xAA};
+// Stan 425.B0[7:1] (7 bitow, czyli bajt >> 1) z 426.B1 & E0 (s18/s24/s27/s28: 99,97 %; widziane 426.B1:
+// 00/08/10 -> 24, 60/68/70 -> 2A, A0/A8 -> 0A). Inna grupa (20/40/80/C0/E0, nie widziana) -> 2A.
+static const uint8_t MAPA_STAN_426[] = {0x00, 0x24 >> 1, 0x60, 0x2A >> 1, 0xA0, 0x0A >> 1};
 
 static const zl_ramka_wy_t RAMKI[] = {
     // ====================== zestaw AUTO (ramki LBC ph1, can0) ======================
@@ -89,11 +118,11 @@ static const zl_ramka_wy_t RAMKI[] = {
         STALA(8, 4, 0x8),
         SYG(12, 12, S_I_PAK, 0.25f, -500, 0, 4095),    // 2000 + floor(4*A) (dokladne: raw/32 i *4 to potegi 2)
         STALA(24, 8, 0x54),
-        KOPIA_I(32, 16, BMS, 0x381, 39, 13, WAZNE_381, 4, 1, 40000),  // 4 * SOC_raw (0,0025 %/bit), bez floatow
+        KOPIA_I(32, 16, BMS, 0x381, 38, 14, WAZNE_381, 4, 1, 40000),  // 4 * SOC_raw (14 b; 0,0025 %/bit), bez floatow
         SYG(48, 16, S_U_PAK, 0.5f, 0, 0, 65535)}},     // floor(raw/40) - sprawdzone wyczerpujaco w testach
     // 0x424 (100 ms): B0=11 B1=40; B2 = regen (kopia 382.B1, 0,5 kW/bit, ucinana max_regen_kw);
     //                 B3 = limit rozladowania (381)/2; B4 = Tmin (kopia 612.B2); B5 = SOH 0x66;
-    //                 B6 = HB 55/AA; B7 = Tmax (kopia 612.B1).
+    //                 B6 = HB: odpowiedz na 423.B4 (5D -> 55, B2 -> AA); B7 = Tmax (kopia 612.B1).
     {AUTO, 0x424, 100, 8, ZL_ZESTAW_AUTO, 8, {
         STALA(0, 8, 0x11),
         STALA(8, 8, 0x40),
@@ -101,16 +130,20 @@ static const zl_ramka_wy_t RAMKI[] = {
         SYG(24, 8, S_P_ROZLAD, 0.5f, 0, 0, 255),       // floor(limit_kW / 0,5) = floor(lim_raw/2)
         KOPIA(32, 8, BMS, 0x612, 16, WAZNE_612),       // Tmin+40 = 612.B2
         STALA(40, 8, 0x66),                            // SOH 102 %
-        HB(48),
+        MAPA(48, 8, AUTO, 0x423, 32, 8, 0, MAPA_HB_423, 2, 0x55, WAZNE_423),  // HB z 423.B4
         KOPIA(56, 8, BMS, 0x612, 8, WAZNE_612)}},      // Tmax+40 = 612.B1
-    // 0x425 (100 ms): B2-7 stale (fałszywe ogniwa 3E 27 2D 12); B0/B1 nierozszyfrowane (patrz dok) - stale.
+    // 0x425 (100 ms): B0[7:1] = stan z 426.B1 (24 uspienie / 2A czuwanie-jazda / 0A ladowanie),
+    //                 B0[0]:B1 = 0x381 bity 52..60 (9 b, energia 0,1 kWh/bit; 0x1FE zanim 381 wazne);
+    //                 B2-7 stale (fałszywe ogniwa 3E 27 2D 12).
     {AUTO, 0x425, 100, 8, ZL_ZESTAW_AUTO, 8, {
-        STALA(0, 8, 0x2A), STALA(8, 8, 0xFE),          // B0/B1: nieznane, przyblizone stala (postoj/jazda)
+        MAPA(0, 7, AUTO, 0x426, 8, 8, 0xE0, MAPA_STAN_426, 3, 0x2A >> 1, WAZNE_426),
+        KOPIA_Z(7, 9, BMS, 0x381, 52, WAZNE_381, 0x1FE),
         STALA(16, 8, 0x44), STALA(24, 8, 0x9C),
         STALA(32, 8, 0x3E), STALA(40, 8, 0x27), STALA(48, 8, 0x2D), STALA(56, 8, 0x12)}},
-    // 0x445 (100 ms, DLC 7): 80 55 [HB] 65 04 82 00. B1=55 stale, B2=HB (zsync z 424.B6).
+    // 0x445 (100 ms, DLC 7): 80 55 [HB] 65 04 82 00. B1=55 stale, B2=HB z 423.B4 (jak 424.B6).
     {AUTO, 0x445, 100, 7, ZL_ZESTAW_AUTO, 7, {
-        STALA(0, 8, 0x80), STALA(8, 8, 0x55), HB(16),
+        STALA(0, 8, 0x80), STALA(8, 8, 0x55),
+        MAPA(16, 8, AUTO, 0x423, 32, 8, 0, MAPA_HB_423, 2, 0x55, WAZNE_423),
         STALA(24, 8, 0x65), STALA(32, 8, 0x04), STALA(40, 8, 0x82), STALA(48, 8, 0x00)}},
     // 0x4AE (~2,9 s): kopia calej ramki 0x4AE z BMS; nie nadajemy, dopoki BMS jej nie przyslal.
     {AUTO, 0x4AE, 2900, 8, ZL_ZESTAW_AUTO, 2, {
@@ -142,7 +175,7 @@ static const uint32_t ZNANE_AUTO[] = {
     0x4F7, 0x500, 0x511, 0x69F, 0x79B, 0x7BB};
 
 const zl_slownik_t ZL_SLOWNIK = {
-    .wersja = "2", .data = "2026-12-06",
+    .wersja = "3", .data = "2026-12-12",
     .sygnaly = SYGNALY, .n_sygnalow = S_N,
     .ramki = RAMKI, .n_ramek = sizeof(RAMKI) / sizeof(RAMKI[0]),
     .uds = &UDS,

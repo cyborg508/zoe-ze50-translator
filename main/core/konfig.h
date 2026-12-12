@@ -2,6 +2,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef struct {
@@ -26,6 +27,8 @@ typedef struct {
     char     ap_ssid[33];
     char     ap_haslo[65];     // min. 8 znakow (WPA2); puste = AP bez hasla
     uint32_t wifi_po_usnieciu_min;  // 0 = radio zawsze
+    uint32_t wifi_po_pobraniu_min;  // radio gasnie nie wczesniej niz tyle po ostatnim pobieraniu (0 = bez czekania)
+    bool     sterowanie_automat;    // false = PUSZKA (S1 decyduje), true = AUTOMAT (NASZ, gdy bateria nie wstala)
     bool     uds_bms;          // nasze zapytania UDS do BMS w trybie NASZ
     uint32_t uds_okres_ms;
     bool     budz_bms;         // nasze ramki budzenia ZE50 (0x373) w trybie NASZ
@@ -43,3 +46,15 @@ void zl_cfg_defaults(zl_config_t *c);
 
 // 0 = ok / pusta linia / komentarz, 1 = nieznany klucz, -1 = zła wartość lub brak '='.
 int zl_cfg_line(zl_config_t *c, const char *line);
+
+// Tekst cfg z kazda (niekomentarzowa) linia `klucz = ...` zamieniona na `klucz = wartosc`; brak linii =
+// dopisana na koncu. Klucz/wartosc ze znakami sterujacymi (np. nowa linia), '=' lub '#' w kluczu,
+// albo wynik >= cap: false (wy nieokreslone).
+bool zl_cfg_podmien(const char *tekst, const char *klucz, const char *wartosc, char *wy, size_t cap);
+
+// Liczba dziesietna bez znaku w [lo, hi]; same cyfry (bez spacji, znaku, ulamka). false = zla.
+bool zl_parsuj_u32(const char *s, uint32_t lo, uint32_t hi, uint32_t *out);
+
+// Radio trzyma po pobieraniu: ostatnie pobranie [s od startu +1, 0 = nigdy] mlodsze niz po_min minut.
+// Znacznik nowszy niz teraz (serwer HTTP zapisal go po odczycie zegara) = pobieranie trwa (Astra 12.12).
+bool zl_radio_po_pobraniu(uint32_t ost_s, uint32_t teraz_s, uint32_t po_min);

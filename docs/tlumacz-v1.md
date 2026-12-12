@@ -1,4 +1,4 @@
-# Tłumacz CAN Zoe ph1 ↔ ZE50 — wersja 1 (słownik v2, fw 0.3.0)
+# Tłumacz CAN Zoe ph1 ↔ ZE50 — wersja 1 (słownik v2 → v3, fw 0.3.0 → 0.4.0)
 
 Data: 2026-12-06. Podstawa: pierwsze nagrania obu magistral starego tłumacza w aucie
 (`s00013`, `s00014`, `s00015` z 06.12.2026). Weryfikacja: `test/odtworz` liczy „cień" — składa
@@ -13,6 +13,9 @@ baterii ph1 zbudowane z broadcastu ZE50, a na stronie BMS w razie potrzeby budzi
 Słownik jest tablicą w C (`main/slownik_zoe.c`), silnik (`main/core/silnik.c`) nie wie nic o Zoe.
 
 ## Wynik `odtworz` (cień) na nagraniach
+
+> **Od słownika v3 (12.12.2026) bez bajtów-wyjątków** — aktualne wyniki na wszystkich nagraniach:
+> `docs/slownik-v3-odtworzenie.md`. Tabela niżej to stan v2.
 
 Cień **efektywny** = porównanie poza oknem startu (3 s po budzeniu, gdy BMS jeszcze nadaje `FFFF`)
 i bez bajtów-wyjątków (heartbeat, nierozszyfrowane `0x425` B0/B1):
@@ -47,7 +50,7 @@ Pewność: **P** = zweryfikowane na 99–100 % ramek; **Z** = zgadnięte / przyb
 | B1 górny nibble | `0x8` | stała | P |
 | B1[3:0]:B2 | `2000 + floor(4·I)` | prąd z `0x0F8` | P |
 | B3 | `0x54` | stała | P |
-| B4-5 | `4 × SOC_raw` | kopia całkowita `0x381` bity 39–51 ×4 (0,0025 %/bit) — bez floatów, dokładnie | P |
+| B4-5 | `4 × SOC_raw` | kopia całkowita `0x381` bity 38–51 (14 b, od v3; 13 b przekręcało się przy 81,92 %) ×4 (0,0025 %/bit) — bez floatów, dokładnie | P |
 | B6-7 | `floor(U × 2)` = `floor(raw/40)` | napięcie z `0x0F8` (0,5 V/bit); dokładność sprawdzona na całym zakresie 16 b | P |
 
 **`0x424`** co 100 ms, DLC 8:
@@ -59,18 +62,18 @@ Pewność: **P** = zweryfikowane na 99–100 % ramek; **Z** = zgadnięte / przyb
 | B3 | `floor(limit_rozładowania/2)` | `0x381` bity 28–37 ×0,25 kW, ucinane `max_rozlad_kw` | P |
 | B4 | Tmin+40 | kopia ZE50 `0x612` B2 | P (wartość stała w nagraniach) |
 | B5 | `0x66` (SOH 102 %) | stała | P |
-| B6 | heartbeat 55/AA | klocek silnika (co 500 ms) | P |
+| B6 | heartbeat: odpowiedź na `0x423` B4 (5D→55, B2→AA) | mapa (v3; do v2 zegar co 500 ms, faza losowa) | P (s24/s27: ~100 %) |
 | B7 | Tmax+40 | kopia ZE50 `0x612` B1 | P |
 
 **`0x425`** co 100 ms, DLC 8:
 | bajt | wartość | źródło | pewność |
 |---|---|---|---|
-| B0 | `0x2A` (stała) | nierozszyfrowany; wysokie bity = stan z `0x423` B5 (ład./jazda), bit0 = toggle | **Z** |
-| B1 | `0xFE` (stała) | nierozszyfrowany; rośnie przy ładowaniu jak licznik Ah | **Z** |
+| B0[7:1] | stan: `0x426` B1 & E0 → 00→`24`, 60→`2A`, A0→`0A` (bajt) | mapa (v3) | P (99,97 %) |
+| B0[0]:B1 | 9 b = `0x381` bity 52–60 (energia, 0,1 kWh/bit); `0x1FE` zanim `0x381` jest ważne | kopia z wartością zastępczą (v3) | P |
 | B2-3 | `44 9C` | stałe | P |
 | B4-7 | `3E 27 2D 12` | stałe (fałszywe ogniwa 3750/3740 mV) | P |
 
-**`0x445`** co 100 ms, **DLC 7**: `80 55 [HB] 65 04 82 00`. B2 = ten sam heartbeat co `0x424` B6. P.
+**`0x445`** co 100 ms, **DLC 7**: `80 55 [HB] 65 04 82 00`. B2 = ten sam heartbeat co `0x424` B6 (od v3 odpowiedź na `0x423` B4). P.
 (W słowniku v1 ramka miała błędny DLC 8 — poprawione.)
 
 **`0x4AE`** co ~2,9 s, DLC 8: **kopia całej ramki `0x4AE` z BMS**. Nie nadajemy, dopóki BMS jej nie
@@ -96,7 +99,7 @@ ph1 idą z broadcastu, więc UDS jest domyślnie wyłączony (mniej ruchu na X/Y
 
 - **Prąd** `0x0F8`: `I = ((B4&0x7F)<<8 | B5 − 16000)/32` A; plus = ładowanie. Stary tłumacz liczy
   `2000 + floor(4·I)` do `0x155` (floor, nie round; sprawdzone na 55 k ramek).
-- **SOC** `0x381` bity 39–51 ×0,01 %; **limit rozładowania** bity 28–37 ×0,25 kW (= 105,75 kW w stanie
+- **SOC** `0x381` bity 38–51 (14 b od v3) ×0,01 %; **limit rozładowania** bity 28–37 ×0,25 kW (= 105,75 kW w stanie
   ustabilizowanym) → `0x424` B3 = `floor(limit/0,5)`.
 - **Regen** (`0x424` B2 i `0x155` B0) pochodzi z `0x382` B1 — stary tłumacz go kopiuje (B2) i skaluje
   ×1,5 (B0). **Rampa startowa 04→22 pochodzi z samego BMS** (`0x382` B1 rośnie co 100 ms), nie z tłumacza.
@@ -171,6 +174,25 @@ Szacunek: duża szansa, że auto wstanie do READY i pojedzie spokojnie (ramki st
 pewne). Największa niewiadoma to zachowanie pod prądem jazdy i reakcja EVC na `0x425` B0/B1 oraz na brak
 sekwencji startowej. Dlatego **najpierw jazda w NAGRYWARCE z cieniem**, zanim przełączysz tryb.
 
+## fw 0.4.0 (12.12.2026) — co się zmienia w aucie
+
+- **Bateria nie wstała = S1 działa od razu.** Gdy w bieżącym budzeniu minie `alarm_s` (teraz 3 s)
+  od pierwszego `0x423`, a `0x0F8` nie przyjdzie, przełożenie S1 na NASZ przełącza od razu, bez
+  czekania na sen (droga 1 i 2 niżej stają się zapasowe). Wyjście z NASZ dalej tylko w śnie auta.
+- **Sterowanie AUTOMAT** (`sterowanie = automat`, z telefonu): S1 ignorowany, każde budzenie w
+  NAGRYWARCE; gdy bateria nie wstanie w `alarm_s`, puszka sama przechodzi na NASZ do uśnięcia auta.
+- **Kontrolka „kto tłumaczy”** (`tlumaczy`: nasz / stary / nikt / konflikt / sen) i **log każdego
+  konfliktu** (zdarzenie co najwyżej 1/s na magistralę z danymi ramki i liczbą od poprzedniego wpisu;
+  `konflikty`, `konflikt_ost` w `/api/stan`).
+- **Test hipotezy „stary nie nadaje bez ramki od auta”:** stary żyje (NAGRYWARKA, `tlumaczy = stary`)
+  → przełącz na NASZ (w śnie albo, przy martwej baterii, od razu) → patrz na `konflikty` i
+  `tlumaczy` (NASZ = zero obcych ramek) → z powrotem NAGRYWARKA → czy `tlumaczy = stary`. Jeśli stary
+  żyje przed i po, a w NASZ `konflikty` nie rosną — mocna teoria, że bez `0x423` milczy.
+- Poprawki Astry (06.12, „wariant b”): znacznik FF/7F/3FFF/FE kasuje wartość od razu; zanik źródła
+  kopii (382/612/0F8) przy żywym BMS = alarm „wstrzymana” zamiast cichej przerwy w 155/424.
+- Wi‑Fi: AP `Zoe-tlumacz` zawsze przy zapłonie; radio nie gaśnie 10 min po ostatnim pobieraniu;
+  pobieranie kawałkami `od`/`ile`. Po OTA ustaw `alarm_s = 3` (NVS ma 5 ze starego wzoru).
+
 ## Plan testów krok po kroku (dla właściciela)
 
 > Puszka jest na przedłużce złącza LV. S1 na pulpicie wybiera tryb (NASZ = zwarty do masy). Firmware
@@ -183,14 +205,16 @@ sekwencji startowej. Dlatego **najpierw jazda w NAGRYWARCE z cieniem**, zanim pr
    `budz_bms = 0` ze starego wzoru — nowa wartość domyślna jej NIE nadpisze. Na stronie cfg ustaw
    `budz_bms = 1`, `uds_bms = 0`, dopisz `budz_ustap = 1` i `bez_nadawania = 0`, zapisz.
 2. **Jazda z cieniem.** Pojeźdź normalnie (różne prądy, regen, ładowanie). Na stronie sekcja **Cień**:
-   `155/424/425/445` mają mieć ~100 % na wszystkich bajtach poza B6 `0x424`/B2 `0x445` (heartbeat) i
-   B0/B1 `0x425`. Zgraj nagranie z karty i przepuść `test/odtworz nagranie.log` — cel: zero rozjazdów
+   `155/424/425/445` mają mieć ~100 % na wszystkich bajtach (od słownika v3 także heartbeat i `0x425` B0/B1;
+   wyniki na wszystkich nagraniach: `docs/slownik-v3-odtworzenie.md`). Zgraj nagranie z karty i przepuść `test/odtworz nagranie.log` — cel: zero rozjazdów
    w „CIEN EFEKTYWNY" poza `0x155`. Jeśli coś odstaje, popraw słownik na PC i powtórz (nie ruszaj auta).
 3. **NASZ bez nadawania na postoju (test).** W cfg ustaw `bez_nadawania=1`, zapisz, uśpij auto, przełącz
    S1 na NASZ. Puszka rozetnie K1, ale **nie będzie nadawać** (ani do auta, ani `0x373`, ani UDS, niezaleznie od `budz_bms` i `uds_bms`). Obserwuj: czy
    stary tłumacz (w pakiecie) sam odzywa się na X/Y — na stronie liczniki „obcy tłumacz 373/UDS/puste",
    alarm `OBCY TLUMACZ`, a w zdarzeniach treść jego `0x373` (`C140B2B2`/`C1405D5D` = budzi mimo braku
    `0x423`; `C140FFFF` = żyje, ale nie budzi). To mówi, jak stary zachowuje się odcięty od auta.
+   Od fw 0.4.0: gdyby po stronie auta pojawiła się pełna obca `0x155` (stary nadal dociera do auta),
+   to kolizja — alarm „kolizja CAN, sprawdź K1”, kontrolka `KONFLIKT` — a nie „STARY”.
    Po teście wróć na `bez_nadawania=0`.
 4. **NASZ na postoju do READY.** `bez_nadawania=0`, `budz_bms=1` (domyślne). Przy uśpionym aucie S1 na
    NASZ. Wsiądź, włącz zapłon. Puszka: po pierwszym `0x423` nadaje `0x373`, czeka na pierwsze ramki BMS

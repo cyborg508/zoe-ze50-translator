@@ -31,6 +31,11 @@ const char ZL_CFG_WZOR[] =
     "wifi_po_usnieciu_min = 5\n"
     "# ...ale nie wczesniej niz tyle minut po ostatnim pobieraniu plikow (0 = nie czekaj na pobieranie).\n"
     "wifi_po_pobraniu_min = 10\n"
+    "# Przy zaplonie: sygnal sieci domowej rowny albo slabszy niz -N dBm przez S sekund = puszka rozlacza sie z\n"
+    "# siecia domowa do zgaszenia auta (AP Zoe-tlumacz zostaje). Walka o slaby sygnal psuje zapis karty SD.\n"
+    "# 0 = nigdy nie odpuszczaj. RSSI przy zaplonie trafia do zdarzen co 10 s - do dobrania progu.\n"
+    "wifi_kl15_odpusc_dbm = 80\n"
+    "wifi_kl15_odpusc_s = 3\n"
     "ntp = pool.ntp.org\n"
     "\n"
     "# Haslo do konfiguracji, usuwania plikow, firmware i restartu przez przegladarke. Puste = wylaczone.\n"
@@ -89,6 +94,8 @@ void zl_cfg_defaults(zl_config_t *c)
     strcpy(c->ap_ssid, "Zoe-tlumacz");
     c->wifi_po_usnieciu_min = 5;
     c->wifi_po_pobraniu_min = 10;
+    c->wifi_kl15_odpusc_dbm = 80;
+    c->wifi_kl15_odpusc_s = 3;
     c->uds_okres_ms = 200;
     c->bms_cisza_ms = 500;
     c->max_regen_kw = 50;
@@ -188,6 +195,8 @@ int zl_cfg_line(zl_config_t *c, const char *line)
     if (!strcmp(key, "wersja")) return set_u32(&c->wersja, val, 0, 1000000000);
     if (!strcmp(key, "wifi_po_usnieciu_min")) return set_u32(&c->wifi_po_usnieciu_min, val, 0, 1440);
     if (!strcmp(key, "wifi_po_pobraniu_min")) return set_u32(&c->wifi_po_pobraniu_min, val, 0, 1440);
+    if (!strcmp(key, "wifi_kl15_odpusc_dbm")) return set_u32(&c->wifi_kl15_odpusc_dbm, val, 0, 100);
+    if (!strcmp(key, "wifi_kl15_odpusc_s")) return set_u32(&c->wifi_kl15_odpusc_s, val, 1, 60);
     if (!strcmp(key, "sterowanie")) {
         if (!strcmp(val, "puszka")) c->sterowanie_automat = false;
         else if (!strcmp(val, "automat")) c->sterowanie_automat = true;
@@ -311,4 +320,29 @@ bool zl_radio_po_pobraniu(uint32_t ost_s, uint32_t teraz_s, uint32_t po_min)
         return false;
     }
     return ost_s >= teraz_s || teraz_s - ost_s < po_min * 60u;
+}
+
+bool zl_kl15_wifi_krok(zl_kl15_wifi_t *w, bool kl15, bool sta_polaczone, int rssi, uint32_t prog_dbm,
+                       uint32_t probek)
+{
+    if (!kl15) {
+        w->slabe = 0;
+        w->odpuszczone = false;  // zgaszony zaplon: siec domowa znow dozwolona
+        return false;
+    }
+    if (w->odpuszczone || !prog_dbm || !sta_polaczone || rssi >= 0) {
+        w->slabe = 0;  // rssi 0 = brak pomiaru; rozlaczone STA nie ma czego odpuszczac
+        return false;
+    }
+    if (rssi <= -(int)prog_dbm) {
+        w->slabe++;
+    } else {
+        w->slabe = 0;
+    }
+    if (w->slabe >= (probek ? probek : 1)) {
+        w->odpuszczone = true;
+        w->slabe = 0;
+        return true;
+    }
+    return false;
 }

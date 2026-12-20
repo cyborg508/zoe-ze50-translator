@@ -8,10 +8,10 @@ Phase 1 LBC (battery ECU) towards the car and wakes the ZE50 BMS. Every now and 
 and then the car won't start ("no communication with LBC"). This project lets us **understand
 and, if needed, replace that translator without opening the pack**.
 
-> ⚠️ Work in progress. The recorder works in the car. Translator mode (`NASZ`) is unit-tested and
-> replayed against ~5 h of real logs (charging and driving). One short in-car test with fw 0.3.0
-> (10 Dec 2026) showed one wrong frame (`0x425.B0`, the car would not go to sleep); that is fixed in
-> dictionary v3 / **fw 0.4.0, which has not been tested in the car yet**.
+> ⚠️ Work in progress. The recorder works in the car. **Translator mode (`NASZ`) has been driven and
+> AC-charged in the car** (13–20 Dec 2026, fw 0.4.0–0.6.0), including a charge to 100 %. With fw 0.5.0
+> the car did not close the charging session at 100 %; the fix (`0x424.B0`) is in **fw 0.6.0, installed
+> 20 Dec 2026 – driven, not yet charged to 100 %**.
 > High-voltage vehicle, safety-relevant bus: use at your own risk.
 
 ## How it works
@@ -56,13 +56,15 @@ Prototype build notes (Polish) are in `MONTAZ.md` and `dok/`.
 KiCad PCB (rev 1): [`pcb/`](pcb/). **Rev 1 has known errors (inverted relay pinout, KL15 divider),
 see [`pcb/README.md`](pcb/README.md) before ordering.**
 
-### HTTP API (fw 0.4.0)
+### HTTP API (fw 0.4.0+)
 
 * `GET /api/stan` – JSON status: mode, `sterowanie`, `tlumaczy`, `konflikty`, `konflikt_ost`,
   `wstrzymane[]`, `alarm_s`, `bateria_milczy`, decoded signals, card, Wi‑Fi.
 * `POST /api/ustaw?haslo=…&klucz=sterowanie|alarm_s&wartosc=…` – change one setting (password protected).
 * `GET /api/pliki`, `GET /pobierz?n=FILE[&od=OFFSET&ile=BYTES]` – list / download recordings, also in
   ranges (header `X-Rozmiar` = full file size), so a phone can fetch them in chunks and resume.
+* fw 0.5.0+: `/api/stan` also has per-bus transmit counters (`tx_ok/tx_fail/tx_pon/tx_restart/tx_anul`) and SD
+  card counters (`sd_bledy`, `sd_remonty`, `sd_dziura_max_ms`; fw 0.6.0 `sd_ponowienia` = [recovered, attempts]).
 
 ## What we learned from the recordings
 
@@ -89,7 +91,7 @@ forwarded.
 | ID | Content |
 |----|---------|
 | `0x155` (10 ms) | B0 = round(1.5 × `382`.B1); B1[3:0]:B2 = 2000 + floor(4 × I); B3 = `0x54`; B4–5 = 4 × SOC raw; B6–7 = U × 2 |
-| `0x424` (100 ms) | `11 40` · regen = `382`.B1 · discharge = `381` limit / 2 · Tmin · SOH `0x66` (fixed 102 %) · **B6 = heartbeat** · Tmax |
+| `0x424` (100 ms) | B0 = `11`, or **`12` while the BMS charge limit `382`.B1 = 0 and the car is charging (`426`.B1 & E0 = A0) – this is how the car learns that the charge is finished** · `40` · regen = `382`.B1 · discharge = `381` limit / 2 · Tmin · SOH `0x66` (fixed 102 %) · **B6 = heartbeat** · Tmax |
 | `0x425` (100 ms) | B0[7:1] = map of `0x426`.B1 & E0 (`00→24, 60→2A, A0→0A`); B0[0]:B1 = energy from `0x381` bits 52–60 (`1FE` before the first valid `0x381`); fixed fake cell min/max (3750/3740 mV) |
 | `0x445` (100 ms, DLC 7) | `80 55 [HB] 65 04 82 00` |
 | `0x4AE` / `0x4AF` / `0x659` (~2.9 s) | copy of the BMS `0x4AE`, two constants |
@@ -104,7 +106,10 @@ While the BMS is still silent after a wake-up, it sends filler `0x155 = FF CF FF
 (our firmware sends nothing instead and wakes the BMS itself).
 
 **Healthy wake-up:** `0x423` from the EVC → `0x373` after 11 ms → first BMS frame after ~38 ms →
-valid `0x155` to the car after ~1.9 s. On sleep: `0x423` B0 = 00 → BMS silent ~3 s later.
+valid `0x155` to the car after ~1.9 s. Before that the old translator sends `0x155` with "not available"
+markers, and it starts `0x424/0x425/0x445` in the same millisecond (and `0x4AE/0x4AF/0x659` together).
+Our firmware did `0x445` first until 0.5.0; the EVC noticed (its heartbeat `0x423`.B4 ≠ B6 for 0.4–2.9 s
+at every start). fw 0.6.0 starts the frames the same way as the old translator. On sleep: `0x423` B0 = 00 → BMS silent ~3 s later.
 Sometimes the BMS starts late (12 s and 114 s seen in the recordings).
 
 **Car:** `0x79B 02 21 04` (diagnostic request to the LBC) is sent twice at every state change and is
@@ -115,9 +120,14 @@ replay results of dictionary v2 vs v3 on every recording: [`docs/slownik-v3-odtw
 
 ## Recordings
 
-[`recordings/`](recordings/) holds every non-empty session from 21 Nov to 12 Dec 2026: wake-ups,
-READY, battery heating, AC charging up to 100 % (5 h), a drive with real traction current and regen,
-the first in-car run of our translator, and the box's event log. See [`recordings/README.md`](recordings/README.md).
+[`recordings/`](recordings/) holds every non-empty session from 21 Nov to 20 Dec 2026 (~200 MB xz):
+* [`series-1/`](recordings/series-1/) (21 Nov – 12 Dec): wake-ups, READY, battery heating, AC charging up to
+  100 % (5 h) and a drive on the old translator, the first in-car run of our translator;
+* [`series-2/`](recordings/series-2/) (13 – 20 Dec): **drives and AC charging (including to 100 %) on our
+  translator** with fw 0.4.0, 0.5.0 and 0.6.0 (the log contains our transmitted frames as `tx0`/`tx1`),
+  plus drives on the old translator.
+
+Each series has the box's event log. Per-session table: [`recordings/README.md`](recordings/README.md).
 
 ## Building and testing
 
@@ -131,28 +141,46 @@ make -C test
 
 # replay a recording through the translator engine and compare with the old translator ("shadow")
 make -C test odtworz
-xz -dk recordings/*.xz
-cat recordings/s00027_20261212-0916*.log | test/odtworz /dev/stdin
+xz -dk recordings/series-1/*.xz
+cat recordings/series-1/s00027_20261212-0916*.log | test/odtworz /dev/stdin
 # ODTWORZ_NASZ=1 simulates translator mode, ODTWORZ_PRZYKLADY=N prints the first N mismatches per frame
 ```
 
 Prebuilt images:
-* `wydanie/kandydat-0.4.0/zoe-logger.bin` – **fw 0.4.0 candidate** (OTA image, not yet tested in the car).
-  After the OTA set `alarm_s = 3` (the config keeps the old value 5).
+* `wydanie/kandydat-0.6.0/zoe-logger.bin` – **fw 0.6.0** (OTA image, in the car since 20 Dec 2026).
+  Also on the [releases page](https://github.com/cyborg508/zoe-ze50-translator/releases) as `v0.6.0-rc`.
+* `wydanie/kandydat-0.5.0/`, `wydanie/kandydat-0.4.0/` – previous versions (0.5.0 is the rollback image).
+  After an OTA from 0.3.0 set `alarm_s = 3` (the config keeps the old value 5).
+* The `kandydat-*` images are built from a clean `git archive` of the tagged source.
 * `wydanie/zoe-logger.bin` (OTA) and `wydanie/zoe-logger-pelny.bin` (`esptool --chip esp32c6 write-flash 0x0 …`) – fw 0.3.0.
 
 Analysis scripts used to decode the frames: `tools/analysis/` (Python 3, read the uncompressed logs).
 
-## Status
+## Status (20 Dec 2026)
 
-* **fw 0.4.0 (candidate), dictionary v3.** Replaying all 12 sessions with the old translator: 0.86 % of
-  frames differ, ~98 % of that is ±1 LSB of current/voltage in `0x155` (sampling a 10 ms older `0x0F8`);
-  `0x425` 0.003 %, `0x424` 0.12 %, `0x445` 0.05 %, `0x4AE/4AF/659` 0 %. Dictionary v2 (fw 0.3.0) was 58 %.
-* New in 0.4.0: `sterowanie` PUSZKA/AUTOMAT, immediate switch when the battery did not wake,
-  "who is translating" indicator, every conflict logged, held-back frames alarm, `/api/ustaw`,
-  range downloads, AP while the ignition is on, Wi‑Fi off 10 min after the last download.
-* Reviewed by an independent model (GPT) until it passed (7 rounds); PC tests and ESP-IDF build pass.
-* Next: in-car test of fw 0.4.0 – recorder mode with the live shadow first, then `NASZ` standing still.
+* **fw 0.6.0, dictionary v3.1 – in the car.** First drive in translator mode (19 min, session `s00050`):
+  no alarms, no SD errors, no lost frames. Replaying every recording with the old translator: after the
+  start-up phase 0.895 % of frames differ (almost all ±1 LSB of current/voltage in `0x155`, from sampling a
+  10 ms older `0x0F8`); end of charge (`0x424.B0`) 0 differences; during start-up ~11× fewer frames (637 vs 7291) where we would
+  stay silent and the old translator already sends.
+* **History**
+  * 0.6.0 (19 Dec): `0x424.B0 = 12` at the end of charge; start-up like the old translator (`0x155` with
+    "not available" markers at once, `0x424/425/445` together, start-up phase at most 5 s after the BMS is alive,
+    then a missing source raises an alarm); SD card: retry a failed write/open twice before remounting, SPI
+    10 → 4 MHz; Wi‑Fi: with the ignition on and a weak home network (< −80 dBm for 3 s) the box drops it and keeps
+    only its own AP (fighting for the vanishing home Wi‑Fi on departure coincided with SD card errors);
+    session number kept in NVS (an empty card no longer restarts numbering).
+  * 0.5.0 (16 Dec): CAN transmit retries (fw 0.4.0 dropped ~0.3 % of its frames to the car on bus errors; in
+    those drives the range display briefly blanked a few times) with a watchdog (frame stuck > 200 ms → controller restart); per-ID
+    transmit statistics and error types in the event log; SD errors kept in RAM until the card is back.
+  * 0.4.0 (12 Dec): dictionary v3, `sterowanie` PUSZKA/AUTOMAT, immediate switch when the battery did not wake,
+    "who is translating" indicator, conflict logging, held-back frames alarm, `/api/ustaw`, range downloads,
+    AP while the ignition is on.
+* In-car so far: translator mode driven on 0.4.0/0.5.0/0.6.0, AC charging 11 kW on 0.5.0 including to 100 %
+  (same power and behaviour as the old translator, except the end of charge – fixed in 0.6.0).
+* Every version reviewed by an independent model (GPT); PC tests and ESP-IDF build pass. For 0.6.0 the last
+  review round still had findings that we judged not to affect the frames sent to the car.
+* Next: charge to 100 % on 0.6.0 (does the car close the session by itself?).
 
 Code comments and most internal docs are in Polish. Questions and logs from other Zoe / ZE50
 conversions are very welcome, especially a genuine Phase 1 41 kWh LBC log (`0x155/424/425/445`

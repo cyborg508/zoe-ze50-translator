@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "esp_err.h"
 #include "nvs.h"
 #include "stan.h"
 #include "zapis.h"
@@ -174,6 +175,30 @@ int zl_ust_zapisz(const char *tekst, zl_config_t *cfg_out)
     g_zl.cfg_wersja = z.wersja;
     zl_event("CFG zapisana z WWW, wersja %lu", (unsigned long)z.wersja);
     return 0;
+}
+
+bool zl_ust_numer_sesji(uint32_t *n)
+{
+    *n = 0;
+    if (!s_nvs_ok) {
+        return false;
+    }
+    esp_err_t e = nvs_get_u32(s_nvs, "sesja", n);
+    if (e == ESP_ERR_NVS_NOT_FOUND) {
+        *n = 0;
+        return true;  // pierwszy start z tym firmware
+    }
+    if (e != ESP_OK) {
+        *n = 0;
+        zl_event("SD blad odczytu numeru sesji z NVS (%s)", esp_err_to_name(e));
+        return false;
+    }
+    return true;
+}
+
+bool zl_ust_zapisz_numer_sesji(uint32_t n)
+{
+    return s_nvs_ok && nvs_set_u32(s_nvs, "sesja", n) == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
 }
 
 bool zl_ust_wymaga_restartu(const zl_config_t *a, const zl_config_t *b)

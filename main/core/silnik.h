@@ -14,6 +14,8 @@
 #define ZL_KOLIZJA_ZGL_US 1000000LL  // kolizje do logu najwyzej raz na sekunde na magistrale (z licznikiem)
 #define ZL_KONFLIKT_US   2000000LL   // kontrolka KONFLIKT trzyma sie tyle po ostatniej obcej ramce
 #define ZL_STARY_US      1000000LL   // stary tlumacz "nadaje", gdy jego ramka do auta byla w ostatniej sekundzie
+#define ZL_START_MAX_US  5000000LL   // fw 0.6.0: faza startu (znaczniki) najdluzej tyle od pierwszego ticku z zywym
+                                     // BMS; stary ma komplet danych po ~3 s. Potem brak zrodla = ramka stoi + alarm
 
 // Kto faktycznie tlumaczy (kontrolka "na czym jade" w telefonie).
 typedef enum { ZL_KTO_SEN = 0, ZL_KTO_NIKT, ZL_KTO_STARY, ZL_KTO_NASZ, ZL_KTO_KONFLIKT } zl_kto_t;
@@ -74,6 +76,12 @@ typedef struct {
     bool budz_ustap;       // gdy stary tlumacz nadaje 373 na U2, ustepujemy mu (nie nadajemy swojego)
     int64_t last_obcy373_us;
     bool tx_aktywne_auto;
+    // fw 0.5.0: cofniecie zgody na nadawanie. Ramki juz zlecone sterownikowi sa ponawiane do skutku, wiec
+    // gdy zestaw traci zgode, wolajacy ma wyczyscic kolejke TX magistral z maski `cofniete` (ustawianej
+    // w kazdym zl_silnik_tick, tylko w ticku przejscia).
+    bool zg_auto, zg_budz, zg_uds;  // zgoda zestawow w poprzednim ticku
+    uint8_t cofniete;               // bity (1 << ZL_BUS_*) magistral, na ktorych zestaw albo pojedyncza ramka
+                                    // (zrodlo przestalo byc swieze) wlasnie stracily zgode
     int64_t nastepna_us[ZL_RAMKI_MAX];
     uint8_t licznik4[ZL_RAMKI_MAX];
     int64_t czas_unix_ofs_s;
@@ -93,7 +101,13 @@ typedef struct {
     int64_t last_obcy_us;               // ostatnia ramka starego tlumacza na U2 w NASZ (373/UDS), -1 = brak
     int64_t last_stary_us;              // ostatnia ramka starego do auta (nasze ID, gdy nie nadajemy), -1 = brak
     // ramki AUTO wstrzymane przez brak zrodla (kopia/sygnal) przy zywym BMS
+    bool grupa_ruszyla[ZL_RAMKI_MAX];
+    int64_t start_od_us;                // poczatek fazy startu (pierwszy tick z zywym BMS), -1 = jeszcze nie
+    int64_t cien_us[ZL_RAMKI_MAX];      // harmonogram cienia: termin symulowanego nadania ramki nienadawanej   // fw 0.6.0: grupa startu (indeks = numer grupy) ruszyla od budzenia
+    bool pelna[ZL_RAMKI_MAX];           // fw 0.6.0: od budzenia (albo wejscia w NASZ) ramka miala juz komplet
+                                        // swiezych zrodel; do tego czasu pola bez zrodla daja znaczniki startu
     bool nadana[ZL_RAMKI_MAX];          // wyszla w tej aktywacji nadawania
+    bool bez_zrodla[ZL_RAMKI_MAX];      // wyszla, a teraz jej zrodlo jest nieswieze (do cofniecia kolejki TX)
     bool wstrzymana[ZL_RAMKI_MAX];      // ...a teraz od >= ZL_WSTRZYMANA_US nie ma zrodla
     int64_t niegotowa_od_us[ZL_RAMKI_MAX];
     uint32_t zrodlo_braki;              // ile razy ramka zostala wstrzymana
@@ -128,7 +142,8 @@ void zl_silnik_w_nasz(zl_silnik_t *s, bool w_nasz);  // wejscie/wyjscie z trybu 
 void zl_silnik_polityka(zl_silnik_t *s, bool budz_ustap);  // ustap staremu z 373, gdy zyje na U2
 void zl_silnik_czas_unix(zl_silnik_t *s, int64_t unix_s, int64_t now_us);
 void zl_silnik_odbior(zl_silnik_t *s, const zl_frame_t *f);
-// Ramki do nadania (t_us = now). Zwraca liczbe.
+// Ramki do nadania (t_us = now). Zwraca liczbe. max >= liczba ramek slownika + 2 (UDS i FC): kazda ramka
+// najwyzej raz na tick, wiec cala grupa startu zawsze miesci sie w out. Mniejszy bufor = grupy startu nie ruszaja.
 int  zl_silnik_tick(zl_silnik_t *s, int64_t now_us, zl_frame_t *out, int max);
 // Sklada ramke sl->ramki[i] z biezacych sygnalow (do cienia i testow). dane: dlc bajtow.
 void zl_silnik_zbuduj(zl_silnik_t *s, int i, int64_t now_us, uint8_t *dane);

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -25,6 +26,7 @@
 #include "siec.h"
 #include "stan.h"
 #include "tlumacz.h"
+#include "ustawienia.h"
 
 #define EVENTS_FILE    ZL_SD_ROOT "/zdarzenia.txt"
 #define CONFIG_FILE    ZL_SD_ROOT "/zoe.cfg"
@@ -35,6 +37,10 @@
 #define REMOUNT_US     (10 * 1000000LL)
 #define SD_LOW_BYTES   (200ULL * 1024 * 1024)
 #define MAX_PER_LOOP   1024
+#define TXERR_US       (1000000LL)  // co ile bledy magistrali trafiaja do zdarzen
+#define TXERR_LINII    3            // najwyzej tyle linii TXERR na sekunde (reszta: linia zbiorcza)
+#define SD_PONOWIENIA  2            // fw 0.6.0: tyle prob (ponowne otwarcie pliku) przed odmontowaniem karty
+static const uint32_t SD_PAUZA_MS[SD_PONOWIENIA] = {20, 100};  // pauza przed kolejna proba
 
 static const char *TAG = "zapis";
 
@@ -52,6 +58,28 @@ static uint32_t s_last_session;
 static int64_t s_session_start_us;
 static uint32_t s_rx_at_start[ZL_BUS_COUNT];
 static uint32_t s_drop_at_start[ZL_BUS_COUNT];
+// A3: dziura po bledzie karty (od odmontowania do ponownego zamontowania)
+static int64_t s_sd_blad_us = -1;
+static uint32_t s_bez_pliku_przy_bledzie;
+static uint32_t s_proby_montazu;
+static uint32_t s_wramki;   // linie w s_wbuf (do licznika utraconych przy bledzie karty)
+static uint32_t s_niezsync; // linie przyjete przez fwrite od ostatniego udanego fflush+fsync (niepewne)
+// Numeracja czesci: nowa czesc (part_no++) tylko, gdy biezaca ma juz plik na karcie - nieudane otwarcie
+// ponawia ten sam numer. Sesja bez zadnego pliku (start bez karty) dostaje numer z karty po zamontowaniu.
+static bool s_czesc_ma_plik;
+static bool s_numer_z_karty;  // numer sesji uzgodniony z zamontowana karta (zob. zl_sess_ponowienie)
+static int64_t s_powiadom_us = -1;  // ostatnie powiadomienie ntfy o bledzie karty (najwyzej co 10 min)
+static char s_sciezka[80];          // plik biezacej czesci - do ponownego otwarcia po bledzie zapisu
+static uint64_t s_bajty_pliku;      // bajty biezacej czesci przyjete przez fwrite
+static uint64_t s_bajty_sync;       // ...z nich potwierdzone udanym fsync (rozmiar pliku w katalogu FAT)
+// fw 0.6.0: numer sesji trwaly w NVS. Numer = max(NVS, karta, biezacy) - nigdy w dol: pusta karta (sciagacz
+// kasuje pobrane) ani ponowne zamontowanie w trakcie sesji (skan karty, zanim powstal plik biezacej sesji -
+// 18.12: s00035 i s00036 nadane dwa razy) nie cofaja numeracji.
+#define SESJA_MAX 99999999u          // fw 0.6.0: najwiekszy numer sesji (8 cyfr); dalej jawnie od 1 (Astra 19.12)
+static uint32_t s_numer_nvs;        // ostatni numer zapisany w NVS
+static bool s_numer_nvs_wczytany;
+static bool s_zawinieto;            // numeracja przeszla SESJA_MAX -> 1: szukamy wolnego numeru w gore od biezacego,
+                                    // bez podnoszenia do maksimum z karty/NVS (to by znow zawijalo do zajetego 1)
 
 bool zl_safe_name(const char *name)
 {
@@ -85,6 +113,64 @@ static void refresh_space(void)
     }
 }
 
+// Blad odczytu (Astra 19.12): numer z NVS nieznany - probujemy znowu przy kolejnym montowaniu/sesji, a do tego
+// czasu niczego do NVS nie zapisujemy (nie nadpiszemy wiekszego numeru mniejszym).
+static void numer_z_nvs(void)
+{
+    if (s_numer_nvs_wczytany) {
+        return;
+    }
+    uint32_t n;
+    if (!zl_ust_numer_sesji(&n)) {
+        return;
+    }
+    s_numer_nvs_wczytany = true;
+    if (n > SESJA_MAX) {
+        zl_event("SD numer sesji w NVS poza zakresem (%lu) - pomijam", (unsigned long)n);
+        n = 0;  // nastepny zapis na koncu sesji nadpisze go poprawnym
+    }
+    s_numer_nvs = n;
+    if (!s_zawinieto && s_numer_nvs > s_last_session) {
+        s_last_session = s_numer_nvs;
+    }
+}
+
+// Zapis numeru do NVS tylko na koncu sesji (auto spi, nic nie nadajemy): zapis do flash zatrzymuje na chwile
+// kod spoza IRAM, wiec nie przy budzeniu. Utrata zasilania w trakcie sesji: po starcie numer i tak = max(NVS, karta).
+static void numer_do_nvs(void)
+{
+    numer_z_nvs();
+    if (s_numer_nvs_wczytany && s_last_session > s_numer_nvs) {
+        if (zl_ust_zapisz_numer_sesji(s_last_session)) {
+            s_numer_nvs = s_last_session;
+        } else {
+            zl_event("SD blad zapisu numeru sesji %lu do NVS", (unsigned long)s_last_session);
+        }
+    }
+}
+
+// Numer sesji z nazwy "sNNNNN_..." / "sNNNNN.log": same cyfry (5 i wiecej - %05u to szerokosc minimalna),
+// bez znaku, najwyzej SESJA_MAX (Astra 19.12).
+static bool numer_z_nazwy(const char *nazwa, uint32_t *n)
+{
+    if (nazwa[0] != 's' || !isdigit((unsigned char)nazwa[1])) {
+        return false;
+    }
+    uint64_t v = 0;
+    const char *p = nazwa + 1;
+    for (; isdigit((unsigned char)*p); p++) {
+        v = v * 10 + (uint64_t)(*p - '0');
+        if (v > SESJA_MAX) {
+            return false;  // spoza zakresu numeracji (obcy plik) - nie podnosi licznika
+        }
+    }
+    if (p - (nazwa + 1) < 5 || (*p != '_' && *p != '.')) {
+        return false;
+    }
+    *n = (uint32_t)v;
+    return true;
+}
+
 static uint32_t scan_last_session(void)
 {
     uint32_t last = 0;
@@ -94,8 +180,8 @@ static uint32_t scan_last_session(void)
     }
     struct dirent *e;
     while ((e = readdir(d)) != NULL) {
-        unsigned n;
-        if (sscanf(e->d_name, "s%5u", &n) == 1 && n > last) {
+        uint32_t n;
+        if (numer_z_nazwy(e->d_name, &n) && n > last) {
             last = n;
         }
     }
@@ -139,7 +225,11 @@ bool zl_sd_mount(void)
         return false;
     }
     mkdir(ZL_LOG_DIR, 0775);
-    s_last_session = scan_last_session();
+    numer_z_nvs();
+    uint32_t na_karcie = scan_last_session();
+    if (!s_zawinieto && na_karcie > s_last_session) {
+        s_last_session = na_karcie;  // nigdy w dol (dawniej: = skan karty, takze w trakcie sesji)
+    }
     g_zl.sd_ok = true;
     refresh_space();
     zl_event_set_file(EVENTS_FILE);
@@ -189,52 +279,266 @@ bool zl_sd_zapisz_cfg(const char *tekst)
 
 /* --------------------------------------------------------------- pliki sesji */
 
-static void write_out(void)
+// Blad karty przy zapisie sesji (fwrite/fflush/fsync): diagnostyka, zamkniecie pliku, odmontowanie.
+// Linie z bufora, ktore nie dotarly na karte, ida do licznika sd_ramki_bez_pliku.
+static void sd_blad(const char *gdzie, int e, size_t zapisano, size_t mialo)
 {
-    if (!s_wlen) {
-        return;
-    }
-    if (s_log && fwrite(s_wbuf, 1, s_wlen, s_log) != s_wlen) {
-        zl_event("SD blad zapisu (%d) - karta odmontowana", errno);
+    // Czy karta w ogole odpowiada (CMD13)? Rozroznia "karta zniknela/zasilanie" od bledu systemu plikow.
+    esp_err_t st = s_card ? sdmmc_get_status(s_card) : ESP_ERR_INVALID_STATE;
+    g_zl.sd_bledy++;
+    s_bez_pliku_przy_bledzie = g_zl.sd_ramki_bez_pliku;
+    // Utracone albo niepewne: caly bufor (czesc mogla wejsc) i wszystko od ostatniej udanej synchronizacji.
+    uint32_t niepewne = s_wramki + s_niezsync;
+    g_zl.sd_ramki_bez_pliku += niepewne;
+    s_wlen = 0;
+    s_wramki = 0;
+    s_niezsync = 0;
+    s_sd_blad_us = esp_timer_get_time();
+    s_proby_montazu = 0;
+    // Zdarzenie przed odmontowaniem; jesli nie wejdzie na karte, czeka w RAM i trafi tam po zamontowaniu.
+    zl_event("SD blad %s errno=%d zapisano=%u/%u niepewne=%lu karta=%s (nr %lu) - odmontowuje", gdzie, e,
+             (unsigned)zapisano, (unsigned)mialo, (unsigned long)niepewne, esp_err_to_name(st),
+             (unsigned long)g_zl.sd_bledy);
+    if (s_log) {
         fclose(s_log);
         s_log = NULL;
-        sd_unmount();
+    }
+    sd_unmount();
+    // Przy trwale uszkodzonej karcie blad wraca co REMOUNT_US - powiadomienie najwyzej co 10 min.
+    if (s_powiadom_us < 0 || s_sd_blad_us - s_powiadom_us >= 600 * 1000000LL) {
+        s_powiadom_us = s_sd_blad_us;
         zl_net_notify("Zoe: blad karty SD", "Zapis logu przerwany, probuje ponownie zamontowac karte.");
     }
+}
+
+// fw 0.6.0: ponowienie bez odmontowania. FatFs zapamietuje blad w obiekcie pliku (fp->err), wiec ten sam FILE juz
+// nic nie zapisze - zamykamy go, czekamy chwile, pytamy karte o stan (CMD13) i otwieramy te sama czesc do
+// dopisywania. Dopisujemy TYLKO, gdy rozmiar pliku == bajty po ostatnim udanym fsync (s_bajty_sync, granica
+// linii): wtedy nic z nieudanej proby nie zostalo w pliku i caly bufor mozna zapisac od nowa bez podwojnych ani
+// ucietych linii. Inny rozmiar (np. czesciowy zapis przy pelnej karcie, ktory fclose zdazyl utrwalic) = bez
+// ponowienia: odmontowanie i nowa czesc jak w 0.5.0 (Astra 19.12). Linie zapisane po ostatnim fsync przepadaja
+// (licznik sd_ramki_bez_pliku). *proby = ile prob (pauza + CMD13 + otwarcie) zostalo na te operacje.
+// true = plik znow otwarty.
+static bool ponow_plik(const char *gdzie, int e, int *proby)
+{
+    if (s_log) {
+        fclose(s_log);  // blad zamkniecia oczekiwany (ten sam zapamietany blad); deskryptor i tak zwolniony
+        s_log = NULL;
+    }
+    g_zl.sd_ramki_bez_pliku += s_niezsync;
+    uint32_t utracone = s_niezsync;
+    s_niezsync = 0;
+    while (*proby > 0) {
+        int proba = SD_PONOWIENIA - *proby + 1;
+        (*proby)--;
+        g_zl.sd_ponowienia++;
+        vTaskDelay(pdMS_TO_TICKS(SD_PAUZA_MS[proba - 1]));
+        esp_err_t st = s_card ? sdmmc_get_status(s_card) : ESP_ERR_INVALID_STATE;
+        const char *wynik = "karta nie odpowiada";
+        long rozmiar = -1;
+        int e2 = 0;
+        if (st == ESP_OK && s_sciezka[0]) {
+            struct stat sb;
+            if (stat(s_sciezka, &sb) != 0) {
+                e2 = errno;
+                wynik = "brak pliku";
+            } else if ((uint64_t)sb.st_size != s_bajty_sync) {
+                rozmiar = (long)sb.st_size;
+                wynik = "inny rozmiar - nowa czesc";
+                *proby = 0;  // rozmiaru nie naprawimy kolejna proba
+            } else if ((s_log = fopen(s_sciezka, "a")) == NULL) {
+                e2 = errno;
+                wynik = "fopen nieudany";
+            } else {
+                wynik = "otwarty ponownie";
+            }
+        }
+        zl_event("SD blad %s errno=%d - proba %d: karta=%s, %s (rozmiar %ld/%llu, errno %d), utracone %lu linii",
+                 gdzie, e, proba, esp_err_to_name(st), wynik, rozmiar, (unsigned long long)s_bajty_sync, e2,
+                 (unsigned long)utracone);
+        utracone = 0;
+        if (s_log) {
+            setvbuf(s_log, NULL, _IONBF, 0);  // buforujemy sami w s_wbuf
+            return true;  // sd_ponowienia_ok liczy wolajacy, dopiero gdy ponowiona operacja sie uda
+        }
+    }
+    return false;
+}
+
+// false = karta padla (s_log == NULL).
+static bool write_out(void)
+{
+    if (!s_wlen || !s_log) {
+        return s_log != NULL;
+    }
+    int proby = SD_PONOWIENIA;
+    for (;;) {
+        size_t zapisano = fwrite(s_wbuf, 1, s_wlen, s_log);
+        if (zapisano == s_wlen) {
+            break;
+        }
+        int e = errno;
+        if (!ponow_plik("zapisu", e, &proby)) {
+            sd_blad("zapisu", e, zapisano, s_wlen);
+            return false;
+        }
+        s_bajty_pliku = s_bajty_sync;  // plik znow konczy sie na ostatnim fsync; bufor od nowa
+    }
+    if (proby < SD_PONOWIENIA) {
+        g_zl.sd_ponowienia_ok++;  // zapis poszedl dalej w tym samym pliku (strate liczy sd_ramki_bez_pliku)
+    }
+    s_niezsync += s_wramki;  // na karcie dopiero po udanym fsync
+    s_bajty_pliku += s_wlen;
     s_wlen = 0;
+    s_wramki = 0;
+    return true;
 }
 
 static void flush_and_sync(void)
 {
-    write_out();
-    if (s_log) {
-        fflush(s_log);
-        fsync(fileno(s_log));
+    int proby = SD_PONOWIENIA;
+    for (;;) {
+        if (!write_out() || !s_log) {
+            return;
+        }
+        const char *gdzie;
+        int e;
+        if (fflush(s_log) != 0) {
+            gdzie = "fflush";
+            e = errno;
+        } else if (fsync(fileno(s_log)) != 0) {
+            gdzie = "fsync";
+            e = errno;
+        } else {
+            s_niezsync = 0;
+            s_bajty_sync = s_bajty_pliku;
+            if (proby < SD_PONOWIENIA) {
+                g_zl.sd_ponowienia_ok++;
+            }
+            return;
+        }
+        // Po ponownym otwarciu plik konczy sie na s_bajty_sync - wszystko pozniej przepadlo (policzone w
+        // ponow_plik); nastepna proba: pusty bufor + fsync nowego deskryptora.
+        if (!ponow_plik(gdzie, e, &proby)) {
+            sd_blad(gdzie, e, 0, 0);
+            return;
+        }
+        s_bajty_pliku = s_bajty_sync;
     }
 }
 
-static void open_part(void)
+// Nazwa sesji z biezacego numeru (s_last_session) i czasu.
+static void nadaj_nazwe_sesji(void)
 {
-    char path[80];
-    if (g_zl.part_no <= 1) {
-        snprintf(path, sizeof(path), ZL_LOG_DIR "/%s.log", s_base);
+    if (g_zl.time_valid) {
+        time_t t = time(NULL);
+        struct tm tm;
+        localtime_r(&t, &tm);
+        char stamp[20];
+        strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M", &tm);
+        snprintf(s_base, sizeof(s_base), "s%05u_%s", (unsigned)s_last_session, stamp);
     } else {
-        snprintf(path, sizeof(path), ZL_LOG_DIR "/%s_p%u.log", s_base, (unsigned)g_zl.part_no);
+        snprintf(s_base, sizeof(s_base), "s%05u", (unsigned)s_last_session);
     }
+}
+
+// Nastepny numer po n. Po SESJA_MAX jawnie od 1 (zdarzenie); NVS dostanie nizszy numer na koncu sesji
+// (s_numer_nvs = 0), a zajete nazwy na karcie omija "wx" + nowy_numer_sesji.
+static uint32_t nastepny_numer(uint32_t n)
+{
+    if (n < SESJA_MAX) {
+        return n + 1;
+    }
+    zl_event("SD numeracja sesji doszla do %lu - dalej od 1", (unsigned long)n);
+    s_numer_nvs = 0;
+    s_zawinieto = true;
+    return 1;
+}
+
+// Biezaca sesja dostaje nastepny wolny numer z karty (start bez karty albo nazwa zajeta), od czesci 1.
+static void nowy_numer_sesji(const char *powod)
+{
+    char stara[sizeof(s_base)];
+    snprintf(stara, sizeof(stara), "%s", s_base);
+    uint32_t na_karcie = s_zawinieto ? 0 : scan_last_session();
+    s_last_session = nastepny_numer(na_karcie > s_last_session ? na_karcie : s_last_session);
+    g_zl.session_no = s_last_session;
+    g_zl.part_no = 1;
+    s_czesc_ma_plik = false;
+    s_numer_z_karty = true;
+    nadaj_nazwe_sesji();
+    zl_event("SD sesja %s dalej jako %s (%s)", stara, s_base, powod);
+}
+
+static FILE *otworz_nowy(char *path, size_t cap)
+{
+    if (g_zl.part_no <= 1) {
+        snprintf(path, cap, ZL_LOG_DIR "/%s.log", s_base);
+    } else {
+        snprintf(path, cap, ZL_LOG_DIR "/%s_p%u.log", s_base, (unsigned)g_zl.part_no);
+    }
+    return fopen(path, "wx");  // tylko nowy plik: nigdy nie nadpisujemy nagrania z karty
+}
+
+static bool blad_zasobow(int e)
+{
+    return e == EMFILE || e == ENFILE || e == ENOMEM;
+}
+
+// true = plik czesci otwarty. Porazka: ponowna proba w petli zapisu co REMOUNT_US (ten sam numer czesci).
+static bool open_part(void)
+{
     if (!g_zl.sd_ok) {
-        return;
+        return false;
     }
-    s_log = fopen(path, "w");
+    char path[80];
+    s_log = otworz_nowy(path, sizeof(path));
+    if (!s_log && errno == EEXIST) {  // inna karta albo numer sprzed zamontowania: nowy numer sesji
+        nowy_numer_sesji("nazwa zajeta");
+        s_log = otworz_nowy(path, sizeof(path));
+    }
+    // fw 0.6.0: blad I/O przy otwieraniu (18.12: errno=5 przy samym KL15, start radia) - 1-2 ponowienia z pauza,
+    // zanim odmontujemy karte. Nieudane "wx" moglo juz zalozyc pusty wpis katalogu: wtedy (EEXIST, 0 B) to nasz
+    // plik - dopisujemy do niego, zamiast brac nowy numer sesji.
+    for (int proba = 1; !s_log && proba <= SD_PONOWIENIA; proba++) {
+        int e = errno;
+        if (e == EEXIST || blad_zasobow(e)) {
+            break;
+        }
+        g_zl.sd_ponowienia++;
+        vTaskDelay(pdMS_TO_TICKS(SD_PAUZA_MS[proba - 1]));
+        s_log = otworz_nowy(path, sizeof(path));
+        struct stat st;
+        if (!s_log && errno == EEXIST && stat(path, &st) == 0 && st.st_size == 0) {
+            s_log = fopen(path, "a");
+        }
+        zl_event("SD blad fopen errno=%d - proba %d: plik %s", e, proba, s_log ? "otwarty" : "NIE");
+        if (s_log) {
+            g_zl.sd_ponowienia_ok++;
+        }
+    }
     if (!s_log) {
-        zl_event("SD nie moge otworzyc %s (%d)", path, errno);
-        return;
+        int e = errno;
+        zl_event("SD nie moge otworzyc %s (%d)", path, e);
+        // Brak zasobow (deskryptory/pamiec): zwykla ponowna proba. Reszta (I/O, system plikow, karta zniknela):
+        // ta sama sciezka co blad zapisu - odmontowanie i ponowne montowanie co REMOUNT_US.
+        if (!blad_zasobow(e) && e != EEXIST) {
+            sd_blad("fopen", e, 0, 0);
+        }
+        return false;
     }
+    snprintf(s_sciezka, sizeof(s_sciezka), "%s", path);
+    s_bajty_pliku = s_bajty_sync = 0;  // nowy plik albo pusty (0 B) z nieudanej proby "wx"
     setvbuf(s_log, NULL, _IONBF, 0);  // buforujemy sami w s_wbuf
+    s_niezsync = 0;
+    s_czesc_ma_plik = true;
+    return true;
 }
 
 static void session_open(int64_t now_us)
 {
-    s_last_session++;
+    numer_z_nvs();  // start bez karty: numer i tak nie mniejszy niz w NVS
+    s_last_session = nastepny_numer(s_last_session);
     g_zl.session_no = s_last_session;
     g_zl.part_no = 1;
     g_zl.session_bytes = 0;
@@ -246,16 +550,9 @@ static void session_open(int64_t now_us)
         s_drop_at_start[b] = g_zl.dropped[b];
     }
 
-    if (g_zl.time_valid) {
-        time_t t = time(NULL);
-        struct tm tm;
-        localtime_r(&t, &tm);
-        char stamp[20];
-        strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M", &tm);
-        snprintf(s_base, sizeof(s_base), "s%05u_%s", (unsigned)s_last_session, stamp);
-    } else {
-        snprintf(s_base, sizeof(s_base), "s%05u", (unsigned)s_last_session);
-    }
+    s_czesc_ma_plik = false;
+    s_numer_z_karty = g_zl.sd_ok;  // bez karty numer jest tylko tymczasowy (zl_sess_ponowienie)
+    nadaj_nazwe_sesji();
     open_part();
     zl_event("START %s kl15=%d plik=%s", s_base, g_zl.kl15, s_log ? "tak" : "BRAK");
 }
@@ -276,6 +573,7 @@ static void session_close(const char *why)
              (unsigned long)(g_zl.dropped[1] - s_drop_at_start[1]), g_zl.session_bytes / 1048576.0,
              (unsigned)g_zl.part_no);
     g_zl.session_active = false;
+    numer_do_nvs();  // auto spi - bezpieczny moment na zapis do flash
     if (g_zl.sd_ok) {
         refresh_space();  // auto śpi, ring pusty — bezpieczny moment na skan
     }
@@ -288,9 +586,12 @@ static void session_rotate(void)
         fclose(s_log);
         s_log = NULL;
     }
-    g_zl.part_no++;
+    if (s_czesc_ma_plik) {
+        g_zl.part_no++;
+        s_czesc_ma_plik = false;
+    }
     open_part();
-    zl_event("CZESC %s p%u", s_base, (unsigned)g_zl.part_no);
+    zl_event("CZESC %s p%u plik=%s", s_base, (unsigned)g_zl.part_no, s_log ? "tak" : "BRAK");
 }
 
 /* --------------------------------------------------------------- pętla zapisu */
@@ -302,14 +603,19 @@ static void handle_frame(const zl_frame_t *f)
         session_open(f->t_us);
     }
 
-    if (!s_log) {
-        return;
-    }
-    if (s_wlen + ZL_LINE_MAX > WBUF_SIZE) {
+    // Bufor pelny: zrzut na karte; jesli karta przy tym padla, ta ramka tez nie ma dokad trafic.
+    if (s_log && s_wlen + ZL_LINE_MAX > WBUF_SIZE) {
         write_out();
+    }
+    if (!s_log) {
+        if (g_zl.session_active) {
+            g_zl.sd_ramki_bez_pliku++;  // linia sesji (odebrana albo nasza), ktora nie trafi na karte
+        }
+        return;
     }
     size_t n = zl_format_candump(s_wbuf + s_wlen, WBUF_SIZE - s_wlen, f);
     s_wlen += n;
+    s_wramki++;
     g_zl.session_bytes += n;
     if (zl_sess_written(&s_sess, n) == ZL_SESS_ROTATE) {
         session_rotate();
@@ -319,7 +625,7 @@ static void handle_frame(const zl_frame_t *f)
 static void writer_task(void *arg)
 {
     (void)arg;
-    int64_t last_flush = 0, last_stats = 0, last_remount = 0;
+    int64_t last_flush = 0, last_stats = 0, last_remount = 0, last_txerr = 0;
     bool kl15 = false;  // KL15 załączone już przy starcie też otwiera sesję
 
     for (;;) {
@@ -350,22 +656,72 @@ static void writer_task(void *arg)
             flush_and_sync();
         }
 
-        if (!g_zl.sd_ok && now - last_remount >= REMOUNT_US) {
+        // Karta odmontowana (blad) albo zamontowana, ale plik sesji sie nie otworzyl: ponawiaj co REMOUNT_US.
+        if ((!g_zl.sd_ok || (g_zl.session_active && !s_log)) && now - last_remount >= REMOUNT_US) {
             last_remount = now;
-            if (zl_sd_mount()) {
-                zl_event("SD karta zamontowana ponownie");
-                if (g_zl.session_active && !s_log) {
+            bool zamontowana_teraz = false;
+            if (!g_zl.sd_ok) {
+                s_proby_montazu++;
+                zamontowana_teraz = zl_sd_mount();
+            }
+            if (zamontowana_teraz) {
+                g_zl.sd_remonty++;
+                uint32_t dziura_ms = 0;
+                if (s_sd_blad_us >= 0) {
+                    // Swiezy czas po zamontowaniu (blad mogl byc w tej samej iteracji, po odczycie `now`).
+                    int64_t d = (esp_timer_get_time() - s_sd_blad_us) / 1000;
+                    dziura_ms = d <= 0 ? 0 : d > UINT32_MAX ? UINT32_MAX : (uint32_t)d;
+                    if (dziura_ms > g_zl.sd_dziura_max_ms) {
+                        g_zl.sd_dziura_max_ms = dziura_ms;
+                    }
+                    s_sd_blad_us = -1;
+                }
+                zl_event("SD karta zamontowana ponownie po %lu ms (proba %lu), bez zapisu %lu ramek",
+                         (unsigned long)dziura_ms, (unsigned long)s_proby_montazu,
+                         (unsigned long)(g_zl.sd_ramki_bez_pliku - s_bez_pliku_przy_bledzie));
+                s_proby_montazu = 0;
+                s_bez_pliku_przy_bledzie = g_zl.sd_ramki_bez_pliku;
+            }
+            if (g_zl.sd_ok && g_zl.session_active && !s_log) {
+                switch (zl_sess_ponowienie(s_numer_z_karty, s_czesc_ma_plik)) {
+                case ZL_PONOW_NOWY_NUMER:  // sesja zaczeta bez karty: raz bierzemy nastepny wolny numer z karty
+                    nowy_numer_sesji("start bez karty");
+                    break;
+                case ZL_PONOW_NOWA_CZESC:  // poprzednia czesc ma plik: dalej w nowej czesci
                     g_zl.part_no++;
-                    open_part();
+                    s_czesc_ma_plik = false;
+                    break;
+                case ZL_PONOW_TA_SAMA:
+                    break;
+                }
+                // Porazka: nastepna proba za REMOUNT_US, ten sam numer czesci.
+                if (open_part() && !zamontowana_teraz) {
+                    zl_event("SD nagrywanie wznowione %s p%u, bez zapisu %lu ramek", s_base, (unsigned)g_zl.part_no,
+                             (unsigned long)(g_zl.sd_ramki_bez_pliku - s_bez_pliku_przy_bledzie));
+                    s_bez_pliku_przy_bledzie = g_zl.sd_ramki_bez_pliku;
                 }
             }
         }
 
         xSemaphoreGive(s_file_lock);
 
+        if (now - last_txerr >= TXERR_US) {  // A2: bledy magistrali z rejestru (przerwanie) do zdarzen
+            last_txerr = now;
+            zl_can_loguj_bledy(TXERR_LINII);
+        }
+
         if (now - last_stats >= STATS_US) {
             last_stats = now;
             zl_can_update_stats();
+            zl_can_minuta_start(g_zl.session_active);  // TXID/TXSTAT tylko w sesji; okno zerowane zawsze
+            if (g_zl.session_active) {
+                zl_event("SDSTAT bledy=%lu ponowienia=%lu/%lu remonty=%lu dziura_max=%lums bez_pliku=%lu czesc=%u "
+                         "zdarz_zgub=%lu",
+                         (unsigned long)g_zl.sd_bledy, (unsigned long)g_zl.sd_ponowienia_ok,
+                         (unsigned long)g_zl.sd_ponowienia, (unsigned long)g_zl.sd_remonty,
+                         (unsigned long)g_zl.sd_dziura_max_ms, (unsigned long)g_zl.sd_ramki_bez_pliku,
+                         (unsigned)g_zl.part_no, (unsigned long)g_zl.zdarzenia_zgubione);
+            }
             if (g_zl.session_active) {
                 static const char *const TRYBY[] = {"NAGRYWARKA", "wchodze", "NASZ", "wychodze"};
                 char t[200];
@@ -379,6 +735,10 @@ static void writer_task(void *arg)
                          TRYBY[g_zl.tryb & 3], t);
             }
         }
+
+        // Minutowe TXID/TXBL/TXSTAT po kawalku (najwyzej 2 linie na petle): miedzy krokami zadanie "zdarzenia"
+        // (nizszy priorytet) zdazy oproznic kolejke, ktora ma tylko 32 miejsca.
+        zl_can_minuta_krok();
 
         vTaskDelay(pdMS_TO_TICKS(LOOP_MS));
     }

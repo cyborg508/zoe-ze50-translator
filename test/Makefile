@@ -5,7 +5,7 @@ CORE_SRCS := $(CORE)/format.c $(CORE)/sesja.c $(CORE)/budzenie.c $(CORE)/diody.c
 SILNIK_SRCS := $(CORE)/bity.c $(CORE)/uds.c $(CORE)/silnik.c ../main/slownik_zoe.c
 HDRS := $(wildcard $(CORE)/*.h)
 
-all: test_core test_silnik test_tryb test_io
+all: test_core test_silnik test_tryb test_txstat test_io
 
 test_core: test_core.c $(CORE_SRCS) $(HDRS)
 	$(CC) $(CFLAGS) -o $@ test_core.c $(CORE_SRCS)
@@ -19,11 +19,15 @@ test_tryb: test_tryb.c $(CORE)/tryb.c $(HDRS)
 	$(CC) $(CFLAGS) -o $@ test_tryb.c $(CORE)/tryb.c
 	./$@
 
+test_txstat: test_txstat.c $(CORE)/txstat.h
+	$(CC) $(CFLAGS) -o $@ test_txstat.c
+	./$@
+
 odtworz: odtworz.c $(SILNIK_SRCS) $(CORE)/format.c $(HDRS)
 	$(CC) $(CFLAGS) -o $@ odtworz.c $(SILNIK_SRCS) $(CORE)/format.c -lm
 
 clean:
-	rm -f test_core test_silnik test_tryb odtworz
+	rm -f test_core test_silnik test_tryb test_txstat odtworz
 
 .PHONY: all clean
 

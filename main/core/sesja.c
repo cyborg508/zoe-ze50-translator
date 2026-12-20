@@ -58,3 +58,11 @@ zl_sess_action_t zl_sess_tick(zl_sess_t *s, int64_t now_us)
     }
     return ZL_SESS_NONE;
 }
+
+zl_ponow_t zl_sess_ponowienie(bool numer_z_karty, bool czesc_ma_plik)
+{
+    if (!numer_z_karty) {
+        return ZL_PONOW_NOWY_NUMER;
+    }
+    return czesc_ma_plik ? ZL_PONOW_NOWA_CZESC : ZL_PONOW_TA_SAMA;
+}

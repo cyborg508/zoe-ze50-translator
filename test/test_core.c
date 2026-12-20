@@ -152,6 +152,15 @@ static void feed423(zl_wake_t *w, int64_t od_ms, int64_t do_ms)
     }
 }
 
+static void test_sesja_ponowienie(void)
+{
+    // Start bez karty: numer z karty dokladnie raz, potem nieudane proby nie zmieniaja numeru sesji.
+    CHECK(zl_sess_ponowienie(false, false) == ZL_PONOW_NOWY_NUMER);
+    CHECK(zl_sess_ponowienie(true, false) == ZL_PONOW_TA_SAMA);     // proba nie utworzyla pliku
+    CHECK(zl_sess_ponowienie(true, true) == ZL_PONOW_NOWA_CZESC);   // czesc ma plik: nastepna czesc
+    CHECK(zl_sess_ponowienie(false, true) == ZL_PONOW_NOWY_NUMER);
+}
+
 static void test_wake_ok(void)
 {
     zl_wake_t w;
@@ -485,11 +494,49 @@ static void test_wake_tylko_pelne_ramki(void)
     CHECK(!zl_wake_bateria_milczy(&w, 4050 * MS));
 }
 
+static void test_kl15_wifi(void)
+{
+    zl_kl15_wifi_t w = {0};
+    // bez zaplonu nic; zaplon + dobry sygnal (garaz -68) nic
+    CHECK(!zl_kl15_wifi_krok(&w, false, true, -95, 80, 3));
+    for (int i = 0; i < 10; i++) CHECK(!zl_kl15_wifi_krok(&w, true, true, -68, 80, 3));
+    // slaby sygnal 2 s, potem lepszy: licznik od nowa
+    CHECK(!zl_kl15_wifi_krok(&w, true, true, -81, 80, 3));
+    CHECK(!zl_kl15_wifi_krok(&w, true, true, -80, 80, 3));  // rowny progowi = slaby
+    CHECK(!zl_kl15_wifi_krok(&w, true, true, -79, 80, 3));
+    CHECK(!zl_kl15_wifi_krok(&w, true, true, -85, 80, 3));
+    CHECK(!zl_kl15_wifi_krok(&w, true, true, -85, 80, 3));
+    CHECK(zl_kl15_wifi_krok(&w, true, true, -85, 80, 3));   // 3. kolejna slaba probka: odpusc
+    CHECK(w.odpuszczone);
+    CHECK(!zl_kl15_wifi_krok(&w, true, true, -90, 80, 3));  // juz odpuszczone: jedno zgloszenie
+    // brak pomiaru (0) i rozlaczone STA nie licza sie jako slabe
+    zl_kl15_wifi_t v = {0};
+    CHECK(!zl_kl15_wifi_krok(&v, true, true, -85, 80, 2));
+    CHECK(!zl_kl15_wifi_krok(&v, true, true, 0, 80, 2));
+    CHECK(!zl_kl15_wifi_krok(&v, true, true, -85, 80, 2));
+    CHECK(!zl_kl15_wifi_krok(&v, true, false, -85, 80, 2));
+    CHECK(v.slabe == 0 && !v.odpuszczone);
+    // prog 0 = nigdy
+    for (int i = 0; i < 10; i++) CHECK(!zl_kl15_wifi_krok(&v, true, true, -99, 0, 1));
+    // zgaszenie zaplonu: od nowa (przy nastepnym zaplonie znow mozna odpuscic)
+    CHECK(!zl_kl15_wifi_krok(&w, false, false, 0, 80, 3));
+    CHECK(!w.odpuszczone && w.slabe == 0);
+    CHECK(zl_kl15_wifi_krok(&w, true, true, -90, 80, 1));
+    zl_config_t c;
+    zl_cfg_defaults(&c);
+    CHECK(c.wifi_kl15_odpusc_dbm == 80 && c.wifi_kl15_odpusc_s == 3);
+    CHECK(zl_cfg_line(&c, "wifi_kl15_odpusc_dbm = 0") == 0 && c.wifi_kl15_odpusc_dbm == 0);
+    CHECK(zl_cfg_line(&c, "wifi_kl15_odpusc_dbm = 101") == -1);
+    CHECK(zl_cfg_line(&c, "wifi_kl15_odpusc_s = 0") == -1);
+    CHECK(zl_cfg_line(&c, "wifi_kl15_odpusc_s = 5") == 0 && c.wifi_kl15_odpusc_s == 5);
+}
+
 int main(void)
 {
     test_format();
     test_ring();
     test_session();
+    test_sesja_ponowienie();
     test_wake_ok();
     test_wake_fail_then_late();
     test_wake_alarm_persists_until_success();
@@ -501,6 +548,7 @@ int main(void)
     test_wake_bateria_milczy();
     test_wake_milczy_tylko_przy_zywym_budzeniu();
     test_wake_tylko_pelne_ramki();
+    test_kl15_wifi();
     printf("%d/%d sprawdzeń OK\n", checks - failures, checks);
     return failures ? 1 : 0;
 }

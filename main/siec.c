@@ -47,7 +47,7 @@ typedef struct {
 static zl_config_t s_cfg;
 static QueueHandle_t s_ntfy_q;
 static httpd_handle_t s_http;
-static esp_timer_handle_t s_reconnect, s_ap_timer;
+static esp_timer_handle_t s_reconnect, s_ap_timer, s_rssi_timer;
 static SemaphoreHandle_t s_ap_mux;  // stop+start timera AP wola io_task (KL15) i petla zdarzen Wi-Fi
 // Tryb Wi-Fi i s_ap_on zmieniaja: timer AP, GOT_IP i radio - kazde pod tym zamkiem, zeby flaga zgadzala sie ze
 // sterownikiem (Astra 12.12). Kolejnosc: s_ap_stan przed s_ap_mux. Bez esp_wifi_start/stop pod zamkiem.
@@ -58,6 +58,15 @@ static volatile bool s_ap_kl15;  // zaplon wlaczony: AP zawsze (zl_net_kl15)
 static char s_cfg_buf[ZL_CFG_MAX];  // /cfg i /api/ustaw (jedno zadanie serwera HTTP)
 static int s_backoff_s = 5;
 static int s_rozlaczenia;
+// fw 0.6.0: przy zaplonie i slabym sygnale sieci domowej odpuszczamy STA do zgaszenia (zl_kl15_wifi_krok).
+// Zmienia tylko zegar RSSI (zadanie esp_timer); czytaja: zdarzenia Wi-Fi i zegar ponownego laczenia.
+static volatile bool s_sta_odpuszczone;
+static zl_kl15_wifi_t s_kl15_wifi;
+static portMUX_TYPE s_rssi_mux = portMUX_INITIALIZER_UNLOCKED;  // prog + liczba probek zmieniane razem (HTTP)
+static uint32_t s_rssi_prog, s_rssi_probek;
+static bool s_rssi_zmiana;  // nowe parametry: licznik slabych probek od zera
+static volatile bool s_kl15_zgaszony;  // zbocze wylaczenia KL15 od ostatniego rssi_cb (krotkie zgaszenie <1 s)
+#define RSSI_LOG_CO  10  // RSSI przy zaplonie do zdarzen co tyle sekund (dane do progu)
 
 extern const uint8_t strona_start[] asm("_binary_strona_html_start");
 extern const uint8_t strona_end[] asm("_binary_strona_html_end");
@@ -333,6 +342,16 @@ static esp_err_t h_stan(httpd_req_t *r)
              (unsigned)g_zl.tx_odrzucone[0], (unsigned)g_zl.tx_odrzucone[1]);
     httpd_resp_set_type(r, "application/json");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    httpd_resp_sendstr_chunk(r, buf);
+    // fw 0.5.0: ponawianie nadawania i diagnostyka karty SD
+    snprintf(buf, sizeof(buf),
+             "\"tx_pon\":[%u,%u],\"tx_restart\":[%u,%u],\"tx_anul\":[%u,%u],\"sd_bledy\":%u,\"sd_remonty\":%u,"
+             "\"sd_dziura_max_ms\":%u,\"sd_bez_pliku\":%u,\"zdarz_zgub\":%u,\"sd_ponowienia\":[%u,%u],",
+             (unsigned)g_zl.tx_ponowione[0], (unsigned)g_zl.tx_ponowione[1], (unsigned)g_zl.tx_restart[0],
+             (unsigned)g_zl.tx_restart[1], (unsigned)g_zl.tx_anul[0], (unsigned)g_zl.tx_anul[1],
+             (unsigned)g_zl.sd_bledy, (unsigned)g_zl.sd_remonty,
+             (unsigned)g_zl.sd_dziura_max_ms, (unsigned)g_zl.sd_ramki_bez_pliku,
+             (unsigned)g_zl.zdarzenia_zgubione, (unsigned)g_zl.sd_ponowienia_ok, (unsigned)g_zl.sd_ponowienia);
     httpd_resp_sendstr_chunk(r, buf);
 
     static zl_silnik_t m;
@@ -839,8 +858,80 @@ static void ap_stop(void)
 static void reconnect_cb(void *arg)
 {
     (void)arg;
-    if (g_zl.radio && s_cfg.wifi_ssid[0]) {
-        esp_wifi_connect();
+    if (g_zl.radio && s_cfg.wifi_ssid[0] && !s_sta_odpuszczone) {
+        esp_err_t e = esp_wifi_connect();
+        if (e != ESP_OK && e != ESP_ERR_WIFI_STATE) {  // STATE = juz sie laczy: wynik przyjdzie zdarzeniem
+            // Blad bez zdarzenia STA_DISCONNECTED: inaczej nikt nie zaplanuje kolejnej proby (Astra 19.12).
+            s_backoff_s = MIN(s_backoff_s * 2, 60);
+            esp_timer_start_once(s_reconnect, (uint64_t)s_backoff_s * 1000000ULL);
+        }
+    }
+}
+
+// Co sekunde (zadanie esp_timer): RSSI sieci domowej przy zaplonie - log co RSSI_LOG_CO s i decyzja o odpuszczeniu
+// STA (bledy karty SD przy walce o slaby sygnal, 13-18.12). Po zgaszeniu zaplonu wracamy do sieci domowej
+// (OTA i sciagacz bez zmian: oba dzialaja przy uspionym aucie).
+static void rssi_cb(void *arg)
+{
+    (void)arg;
+    static uint32_t s_licznik;
+    if (!g_zl.radio || !s_cfg.wifi_ssid[0]) {
+        return;
+    }
+    // Zgaszenie zaplonu miedzy probkami (nawet gdy zaplon juz znow wlaczony) zwalnia odpuszczone STA (Astra 19.12).
+    // Odczyt i skasowanie zbocza razem pod zamkiem: zl_net_kl15 ustawia je z innego zadania.
+    taskENTER_CRITICAL(&s_rssi_mux);
+    bool kl15 = s_ap_kl15 && !s_kl15_zgaszony;
+    s_kl15_zgaszony = false;
+    taskEXIT_CRITICAL(&s_rssi_mux);
+    bool sta = g_zl.wifi_up;
+    int rssi = 0;
+    wifi_ap_record_t ap;
+    if (sta && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
+        rssi = ap.rssi;
+        g_zl.rssi = ap.rssi;
+    }
+    if (kl15 && sta && rssi && ++s_licznik % RSSI_LOG_CO == 0) {
+        zl_event("WIFI rssi %d dBm (zaplon)", rssi);
+    }
+    taskENTER_CRITICAL(&s_rssi_mux);
+    uint32_t prog = s_rssi_prog, probek = s_rssi_probek;
+    bool zmiana = s_rssi_zmiana;
+    s_rssi_zmiana = false;
+    taskEXIT_CRITICAL(&s_rssi_mux);
+    if (zmiana) {
+        s_kl15_wifi.slabe = 0;
+    }
+    if (zl_kl15_wifi_krok(&s_kl15_wifi, kl15, sta, rssi, prog, probek)) {
+        s_sta_odpuszczone = true;
+        esp_timer_stop(s_reconnect);
+        esp_err_t e = esp_wifi_disconnect();
+        if (e != ESP_OK) {
+            // Nie rozlaczylo: nie zatrzaskujemy stanu - kolejne slabe probki sprobuja znowu (Astra 19.12). Jesli
+            // sterownik zdazyl sam zerwac polaczenie (a my zatrzymalismy jego reconnect), planujemy probe.
+            s_sta_odpuszczone = false;
+            s_kl15_wifi.odpuszczone = false;
+            if (!g_zl.wifi_up) {
+                esp_timer_start_once(s_reconnect, (uint64_t)s_backoff_s * 1000000ULL);
+            }
+            zl_event("WIFI zaplon i slaby sygnal %d dBm - rozlaczenie nieudane (%s), ponowie", rssi, esp_err_to_name(e));
+        } else {
+            zl_event("WIFI zaplon i slaby sygnal %d dBm (prog -%lu przez %lu s) - odpuszczam siec domowa do "
+                     "zgaszenia, AP zostaje", rssi, (unsigned long)prog, (unsigned long)probek);
+        }
+    } else if (!s_kl15_wifi.odpuszczone && s_sta_odpuszczone) {
+        // Zaplon zgaszony (krok wyzerowal stan): siec domowa znow dozwolona.
+        s_sta_odpuszczone = false;
+        s_backoff_s = 5;
+        esp_err_t e = esp_wifi_connect();
+        zl_event("WIFI zaplon wylaczony - wracam do sieci domowej%s", e == ESP_OK ? "" : " (blad, ponowie za 5 s)");
+        if (e != ESP_OK) {
+            esp_timer_stop(s_reconnect);
+            esp_timer_start_once(s_reconnect, 5000000ULL);  // inaczej bez sieci domowej do nastepnego rozlaczenia
+        }
+    }
+    if (!kl15) {
+        s_licznik = 0;
     }
 }
 
@@ -848,7 +939,7 @@ static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
-        if (s_cfg.wifi_ssid[0]) {
+        if (s_cfg.wifi_ssid[0] && !s_sta_odpuszczone) {
             esp_wifi_connect();
         }
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
@@ -861,7 +952,9 @@ static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
             ustaw_sta();
         }
         if (g_zl.radio) {
-            esp_timer_start_once(s_reconnect, (uint64_t)s_backoff_s * 1000000ULL);
+            if (!s_sta_odpuszczone) {  // odpuszczone przy zaplonie: bez prob do zgaszenia (rssi_cb)
+                esp_timer_start_once(s_reconnect, (uint64_t)s_backoff_s * 1000000ULL);
+            }
             if (!s_ap_on) {  // wyjechalismy z zasiegu domu: po 30 s bez sieci wlasny AP (przy zaplonie od razu)
                 ap_za(s_ap_kl15 ? KL15_AP_US : AP_PO_S * 1000000ULL);
             }
@@ -953,11 +1046,21 @@ void zl_net_parametry(const zl_config_t *cfg)
     strcpy(s_cfg.ntfy_pass, cfg->ntfy_pass);
     s_cfg.wifi_po_usnieciu_min = cfg->wifi_po_usnieciu_min;
     s_cfg.wifi_po_pobraniu_min = cfg->wifi_po_pobraniu_min;
+    taskENTER_CRITICAL(&s_rssi_mux);
+    s_rssi_prog = cfg->wifi_kl15_odpusc_dbm;
+    s_rssi_probek = cfg->wifi_kl15_odpusc_s;
+    s_rssi_zmiana = true;
+    taskEXIT_CRITICAL(&s_rssi_mux);
 }
 
 void zl_net_kl15(bool on)
 {
+    taskENTER_CRITICAL(&s_rssi_mux);
+    if (!on) {
+        s_kl15_zgaszony = true;  // rssi_cb zobaczy zgaszenie nawet przy szybkim ponownym wlaczeniu
+    }
     s_ap_kl15 = on;
+    taskEXIT_CRITICAL(&s_rssi_mux);
     if (s_wifi_init && g_zl.radio && s_cfg.wifi_ssid[0]) {
         ap_za(KL15_AP_US);  // decyzja w ap_timer_cb (jedno miejsce dla AP poza startem radia)
     }
@@ -983,6 +1086,11 @@ void zl_net_start(const zl_config_t *cfg)
     ESP_ERROR_CHECK(esp_timer_create(&t, &s_reconnect));
     const esp_timer_create_args_t ta = {.callback = ap_timer_cb, .name = "ap"};
     ESP_ERROR_CHECK(esp_timer_create(&ta, &s_ap_timer));
+    s_rssi_prog = cfg->wifi_kl15_odpusc_dbm;  // przed startem zegara RSSI - bez zamka
+    s_rssi_probek = cfg->wifi_kl15_odpusc_s;
+    const esp_timer_create_args_t tr = {.callback = rssi_cb, .name = "rssi"};
+    ESP_ERROR_CHECK(esp_timer_create(&tr, &s_rssi_timer));
+    ESP_ERROR_CHECK(esp_timer_start_periodic(s_rssi_timer, 1000000));
 
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     ESP_ERROR_CHECK(esp_wifi_set_mode(s_cfg.wifi_ssid[0] ? WIFI_MODE_STA : WIFI_MODE_AP));

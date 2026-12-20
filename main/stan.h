@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "ramka.h"
 
-#define ZL_FW_VERSION "0.4.0"
+#define ZL_FW_VERSION "0.6.0"
 
 typedef struct {
     // flagi (zapis: jedno zadanie, odczyt: wszyscy)
@@ -58,6 +58,19 @@ typedef struct {
     volatile uint8_t  kto;                 // zl_kto_t: kto faktycznie tlumaczy
     volatile uint8_t  wstrzymane;          // ile ramek do auta wstrzymanych przez brak zrodla (zywy BMS)
     volatile uint32_t ost_pobranie_s;      // sekunda od startu (+1) ostatniego pobierania plikow; 0 = nie bylo
+    // fw 0.5.0: ponawianie nadawania (A1/A2) i diagnostyka karty SD (A3)
+    volatile uint32_t tx_ponowione[ZL_BUS_COUNT];  // potwierdzone po >= 1 bledzie w trakcie nadawania
+    volatile uint32_t tx_restart[ZL_BUS_COUNT];    // restarty wezla przez zawieszone nadawanie
+    volatile uint32_t tx_anul[ZL_BUS_COUNT];       // restarty wezla po cofnieciu zgody (czekajace ramki wyrzucone)
+    volatile uint32_t sd_bledy;            // bledy zapisu (kazdy = odmontowanie karty)
+    volatile uint32_t sd_remonty;          // udane ponowne zamontowania
+    volatile uint32_t sd_dziura_max_ms;    // najdluzszy czas bez karty (od bledu do zamontowania)
+    volatile uint32_t sd_ramki_bez_pliku;  // linie logu sesji (rx i nasze tx) utracone albo niepewne (brak fsync)
+    volatile uint32_t sd_ponowienia;       // fw 0.6.0: ponowne otwarcia pliku po bledzie karty (bez odmontowania)
+    volatile uint32_t sd_ponowienia_ok;    // operacje (fopen/fwrite/fsync) udane po ponowieniu - zapis poszedl dalej w
+                                           // tym samym pliku; linie sprzed ostatniego fsync i tak w sd_ramki_bez_pliku
+    volatile uint32_t zdarzenia_zgubione;  // zdarzenia, ktore nie trafia na karte: pelna kolejka albo pelna
+                                           // paczka w czasie bez karty (linia tylko w pamieci/konsoli)
 } zl_status_t;
 
 extern zl_status_t g_zl;

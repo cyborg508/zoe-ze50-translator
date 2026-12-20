@@ -55,7 +55,10 @@ int main(void)
     CHECK(s_silnik.w_nasz && s_silnik.nadawaj_auto && s_silnik.nadawaj_budz);
     for (int k = 0; k < s_silnik.n_kopie; k++) CHECK_EQ(s_silnik.kopie[k].t_us, -1);
     int n = zl_silnik_tick(&s_silnik, 1100000, out, 16);
-    CHECK(!znajdz(out, n, 0x155));
+    // fw 0.6.0: wejscie w NASZ = faza startu: 155 wychodzi, ale pola z kopii z NAGRYWARKI (382, 381) to
+    // znaczniki "brak" (FF / FFF8), nie stare wartosci; 373 (kopia 423, bez znacznika) czeka na swieze 423.
+    const zl_frame_t *r155 = znajdz(out, n, 0x155);
+    CHECK(r155 && r155->data[0] == 0xFF && r155->data[4] == 0xFF && r155->data[5] == 0xF8);
     CHECK(!znajdz(out, n, 0x373));
     printf("test_io: %d sprawdzen, %d bledow\\n", checks, failures);
     return failures != 0;

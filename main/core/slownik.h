@@ -38,6 +38,8 @@ enum {
     ZL_ZR_KOPIA,          // kopia `dlugosc` bitow od `zr_bit` z ostatniej ramki (zr_bus, zr_id)
     ZL_ZR_MAPA,           // tablica: (zrodlo[zr_dlugosc bitow od zr_bit] & zr_maska) -> wartosc (pary w zr_mapa);
                           //   brak pary = `param`. Zrodlo jak w KOPIA (cache ramek, swiezosc zr_wazne_ms).
+    ZL_ZR_WARUNEK,        // fw 0.6.0: pole = `zr_tak`, gdy OBA zrodla sa swieze i (zrodlo1 & zr_maska) == zr_wart
+                          //   oraz (zrodlo2 & zr2_maska) == zr2_wart; inaczej `param`. Nigdy nie wstrzymuje ramki.
 };
 
 typedef struct {
@@ -71,6 +73,23 @@ typedef struct {
     // KOPIA/MAPA: true = gdy zrodla brak albo jest nieswieze, pole = `param` i ramka NIE jest wstrzymywana
     // (jak stary tlumacz: 425.B0/B1 = ..FE zanim 0x381 jest wazne). false = ramka czeka na zrodlo.
     bool     zr_zastepcza;
+    // ZL_ZR_WARUNEK: oczekiwana wartosc zrodla 1 (po masce zr_maska, 0 = bez maski), drugie zrodlo i wynik.
+    uint8_t  zr_wart;
+    uint8_t  zr2_bus;
+    uint32_t zr2_id;
+    uint16_t zr2_bit;
+    uint8_t  zr2_dlugosc;  // 1..8
+    uint8_t  zr2_maska;    // 0 = bez maski
+    uint8_t  zr2_wart;
+    uint16_t zr2_wazne_ms;
+    uint32_t zr_tak;       // wartosc pola, gdy warunek spelniony
+    // Start (fw 0.6.0, jak stary tlumacz): dopoki ramka po budzeniu nie wyszla jeszcze ani razu z kompletem
+    // swiezych zrodel, pole bez zrodla dostaje `znacznik` ("brak danych": FF, 7F, FFF8...) i NIE wstrzymuje
+    // ramki. Po pierwszej pelnej ramce obowiazuja zwykle zasady (brak zrodla = ramka czeka + alarm).
+    // Pole STALA moze miec znacznik zalezny od sygnalu: start_zal_syg = indeks sygnalu + 1 (0 = brak).
+    bool     start_znacznik;
+    uint32_t znacznik;
+    uint8_t  start_zal_syg;
 } zl_pole_t;
 
 enum { ZL_LIM_BRAK = 0, ZL_LIM_REGEN, ZL_LIM_ROZLAD };
@@ -85,6 +104,10 @@ typedef struct {
     uint8_t   zestaw;
     uint8_t   n_pol;
     zl_pole_t pola[ZL_POLA_MAX];
+    // fw 0.6.0: grupa startu (0 = brak). Po budzeniu (i wejsciu w NASZ) ramki jednej grupy wychodza pierwszy
+    // raz RAZEM - dopiero gdy wszystkie sa gotowe (stary tlumacz: 424/425/445 w tej samej ms). Potem kazda
+    // ramka zyje osobno (zanik zrodla wstrzymuje tylko ja).
+    uint8_t   grupa;
 } zl_ramka_wy_t;
 
 typedef struct {

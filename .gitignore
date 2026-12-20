@@ -7,3 +7,4 @@ test/test_core
 test/test_silnik
 test/test_tryb
 test/odtworz
+test/test_txstat

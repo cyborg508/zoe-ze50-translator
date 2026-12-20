@@ -257,7 +257,12 @@ static void io_task(void *arg)
         g_zl.alarm_s = s_cfg.alarm_s;
         zl_tryb_ev_t ev = zl_tryb_tick(&s_tryb, now, zadanie, spi, s_stan.state, milczy);
         zastosuj(&s_tryb.wy);
-        zl_can_odzyskaj_busoff();  // tylko tu: to zadanie jest wlascicielem cyklu zycia wezlow
+        // Najpierw czyszczenie kolejek TX (zawieszone / cofnieta zgoda), potem bus-off. Oba tylko tu: to zadanie
+        // jest wlascicielem cyklu zycia wezlow.
+        if (zl_can_pilnuj_tx() != ESP_OK) {  // restart wezla nie wyszedl
+            przelot_awaryjny("restart wezla CAN po zawieszonym nadawaniu nie wyszedl");
+        }
+        zl_can_odzyskaj_busoff();
         // Koniec trybu biurkowego — tez tylko tu, zeby nie scigac sie z zastosuj() o ten sam wezel.
         if (g_zl.biurko && now >= BIURKO_US) {
             if (s_tryb.stan == ZL_TS_NAGRYWARKA && !s_prev.auto_normal) {

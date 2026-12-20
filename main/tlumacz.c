@@ -17,7 +17,9 @@
 #define LOG_RING 2048  // ~1 s obu magistral dla zapisu na SD; większy nie zostawia RAM-u na Wi-Fi
 #define TICK_US  10000
 #define SNAP_US  500000
-#define MAX_TX   16
+// Kontrakt zl_silnik_tick: kazda ramka slownika (najwyzej ZL_RAMKI_MAX) + UDS + FC w jednym ticku - cala grupa
+// startu zawsze naraz (Astra 19.12; slownik Zoe ma 8 ramek).
+#define MAX_TX   (ZL_RAMKI_MAX + 2)
 
 static DRAM_ATTR zl_frame_t s_log_storage[LOG_RING];
 static zl_ring_t s_log;
@@ -266,6 +268,9 @@ static void tlumacz_task(void *arg)
         }
         if ((bits & ZL_NOTIFY_TICK) || bits == 0) {
             int n = zl_silnik_tick(&s_silnik, now, out, MAX_TX);
+            if (s_silnik.cofniete) {  // zestaw stracil zgode: czekajace (ponawiane) ramki nie moga wyjsc pozniej
+                zl_can_anuluj(s_silnik.cofniete);
+            }
             for (int i = 0; i < n; i++) {
                 if (zl_can_tx(&out[i])) {
                     zl_frame_t l = out[i];

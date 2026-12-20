@@ -28,6 +28,9 @@ typedef struct {
     char     ap_haslo[65];     // min. 8 znakow (WPA2); puste = AP bez hasla
     uint32_t wifi_po_usnieciu_min;  // 0 = radio zawsze
     uint32_t wifi_po_pobraniu_min;  // radio gasnie nie wczesniej niz tyle po ostatnim pobieraniu (0 = bez czekania)
+    uint32_t wifi_kl15_odpusc_dbm;  // fw 0.6.0: przy zaplonie sygnal sieci domowej <= -tyle dBm przez
+                                    // wifi_kl15_odpusc_s sekund = rozlacz STA do zgaszenia (0 = nigdy)
+    uint32_t wifi_kl15_odpusc_s;
     bool     sterowanie_automat;    // false = PUSZKA (S1 decyduje), true = AUTOMAT (NASZ, gdy bateria nie wstala)
     bool     uds_bms;          // nasze zapytania UDS do BMS w trybie NASZ
     uint32_t uds_okres_ms;
@@ -58,3 +61,13 @@ bool zl_parsuj_u32(const char *s, uint32_t lo, uint32_t hi, uint32_t *out);
 // Radio trzyma po pobieraniu: ostatnie pobranie [s od startu +1, 0 = nigdy] mlodsze niz po_min minut.
 // Znacznik nowszy niz teraz (serwer HTTP zapisal go po odczycie zegara) = pobieranie trwa (Astra 12.12).
 bool zl_radio_po_pobraniu(uint32_t ost_s, uint32_t teraz_s, uint32_t po_min);
+
+// fw 0.6.0: siec domowa przy zaplonie. Bledy karty SD wypadaja w ostatnich minutach przed utrata sieci `out` przy
+// odjezdzie (walka radia o slabnacy sygnal, 13-18.12), a nie przy dobrym sygnale w garazu ani poza domem.
+// Wolane co sekunde. true = wlasnie trzeba odpuscic STA (rozlaczyc i nie laczyc sie do zgaszenia zaplonu).
+typedef struct {
+    uint32_t slabe;       // kolejne probki ze slabym sygnalem
+    bool     odpuszczone; // STA odpuszczone w tym zaplonie
+} zl_kl15_wifi_t;
+bool zl_kl15_wifi_krok(zl_kl15_wifi_t *w, bool kl15, bool sta_polaczone, int rssi, uint32_t prog_dbm,
+                       uint32_t probek);

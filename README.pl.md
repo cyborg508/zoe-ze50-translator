@@ -1,4 +1,4 @@
-# Rejestrator i tłumacz CAN Zoe — fw 0.4.0 (słownik v3)
+# Rejestrator i tłumacz CAN Zoe — fw 0.6.0 (słownik v3.1)
 
 Puszka między wiązką auta (Zoe ph1, EVC) a pakietem ZE50 52 kWh ze starym tłumaczem w środku.
 Dwa tryby, wybierane przełącznikiem **S1** w kabinie (`sterowanie = puszka`, domyślnie) albo
@@ -13,17 +13,39 @@ W obu trybach: nagrywanie obu magistral na kartę (candump), strażnik budzenia,
 W NAGRYWARCE silnik liczy **cień**: z ramek BMS buduje ramki, które byśmy nadali, i porównuje
 bajt po bajcie z tym, co naprawdę nadał stary tłumacz — to główne narzędzie do dogrywania słownika.
 
+## Stan (20.12.2026)
+
+- **fw 0.6.0 wgrany do auta** (OTA 20.12), pierwsza jazda w NASZ (s00050, 19 min) bez alarmów,
+  bez błędów karty, zero zgubionych ramek. Binarka: `wydanie/kandydat-0.6.0/zoe-logger.bin`.
+- Za nami w NASZ: jazdy na 0.4.0 (13–14.12) i 0.5.0 (16, 18.12), **dwa ładowania AC 11 kW, w tym do
+  100 %** (17.12, s00033, 0.5.0). Na 0.5.0 auto po dojściu do 100 % nie kończyło sesji ładowania —
+  poprawione w 0.6.0 (`0x424.B0`), czeka na sprawdzenie przy kolejnym ładowaniu do pełna.
+- Odtworzenie wszystkich nagrań przez słownik 0.6.0: po starcie różnica ze starym 0,895 % ramek
+  (prawie w całości ±1 LSB prądu/napięcia w `0x155`).
+
+## Historia wersji
+
+| fw | data | co nowego |
+|---|---|---|
+| **0.6.0** | 19.12 | `0x424.B0 = 0x12`, gdy BMS zeruje limit ładowania (`382.B1 = 0`), a auto ładuje (`426.B1&E0 = A0`) — koniec ładowania jak u starego; **start jak stary**: `0x155` od razu ze znacznikami „brak”, `0x424/425/445` ruszają razem, `0x4AE/4AF/659` razem, faza startu najwyżej 5 s od żywego BMS (potem alarm braku źródła); karta: ponowienie zapisu/otwarcia (2 próby) przed odmontowaniem, SPI 10 → 4 MHz, licznik `sd_ponowienia`; Wi‑Fi: przy zapłonie i słabym sygnale sieci domowej puszka ją odpuszcza (AP zostaje); numer sesji trwały w NVS (pusta karta nie zeruje numeracji, naprawione duplikaty numerów przy ponownym montażu) |
+| 0.5.0 | 16.12 | ponawianie nadawania CAN (`fail_retry_cnt = -1`) z bezpiecznikiem (ramka czeka > 200 ms → restart węzła); diagnostyka nadawania per ID (`TXID/TXBL/TXSTAT` co minutę, `TXERR` z rodzajem błędu); błędy karty trzymane w RAM i dopisywane po ponownym montażu, `SDSTAT` |
+| 0.4.0 | 12.12 | słownik v3 (SOC 14 b, heartbeat z `423.B4`, `0x425` z `0x426`+`0x381`), `sterowanie` PUSZKA/AUTOMAT, natychmiastowe przejęcie, gdy bateria nie wstała, kontrolka „kto tłumaczy”, AP przy zapłonie, pobieranie kawałkami |
+| 0.3.0 | 06.12 | pierwszy tłumacz (słownik v2) |
+
 ## Słownik
 
 `main/slownik_zoe.c` — same tablice, silnik (`main/core/silnik.c`) nic o Zoe nie wie:
-- **sygnały** (co czytamy z BMS): ramki okresowe `0x0F8` (HVIL, napięcie), `0x4DB` (ogniwa min/max)
-  i odpowiedzi UDS `18DAF1DB` (SOC, SOH, temperatury, limity mocy, prąd) — dekodowane biernie,
-  kto by nie pytał;
-- **ramki wyjściowe** zestaw `AUTO` (`0x155` co 10 ms, `0x424/0x425/0x445` co 100 ms, układ z
-  Battery-Emulator Gen1) i zestaw `BUDZENIE_BMS` (`373/375/376/0EE/5F8/6BF`, Battery-Emulator Gen2);
-- **lista UDS** (`22 DD DD` do `18DADBF1`, prąd i SOC co drugie zapytanie).
+- **sygnały** (co czytamy z BMS): ramki okresowe ZE50 `0x0F8` (HVIL, napięcie, prąd), `0x381` (SOC 14 b,
+  energia, limit rozładowania), `0x382` (limit regeneracji/ładowania), `0x4DB` (ogniwa min/max),
+  `0x612` (Tmax/Tmin), `0x4AE`; opcjonalnie odpowiedzi UDS `18DAF1DB` (`uds_bms = 1`);
+- **ramki wyjściowe** zestaw `AUTO` (`0x155` co 10 ms, `0x424/0x425/0x445` co 100 ms,
+  `0x4AE/0x4AF/0x659` co ~2,9 s — wszystkie jak u starego tłumacza, słownik v3.1) i zestaw
+  `BUDZENIE_BMS` (`0x373` = kopia bajtów budzenia z `0x423` auta);
+- typy źródeł: `KOPIA` (bity z ramki BMS), `SYG` (sygnał ze skalą), `MAPA` (np. `0x425` z `0x426`),
+  `WARUNEK` (np. `0x424.B0`), `STALA`; znacznik startu `ZN()` = wartość „brak” wysyłana, zanim BMS poda dane.
 
-Bajty oznaczone `STALA(0)` to miejsca do uzupełnienia z nagrań. Numeracja bitów jak w CanZE
+Pełny opis bajt po bajcie: `docs/tlumacz-v1.md`, wyniki odtworzeń: `docs/slownik-v3-odtworzenie.md`.
+Numeracja bitów jak w CanZE
 (bit 0 = najstarszy bit bajtu 0). Zmiana słownika = edycja tablic → `idf.py build` → OTA.
 Test każdej zmiany na nagraniu z auta, bez sprzętu:
 
@@ -37,6 +59,9 @@ ramki `tx0`, które byśmy nadali (do SavvyCAN obok oryginału).
 
 - Nadajemy tylko, gdy EVC budzi (`0x423` w ostatniej sekundzie); po zaniku nadawanie ustaje,
   bateria zasypia, akumulator 12 V nie jest ciągnięty.
+- **Start (fw 0.6.0)**: jak u starego — `0x155` od pierwszej `0x423` ze znacznikami „brak”, trójka
+  `0x424/425/445` dopiero razem, gdy wszystkie mają dane (EVC nie widzi rozjechanego heartbeatu).
+  Faza startu trwa najwyżej 5 s od pierwszej ramki żywego BMS; potem ramka bez źródła stoi i podnosi alarm.
 - Limity mocy do auta = min(ZE50, `max_regen_kw`, `max_rozlad_kw`).
 - BMS milczy dłużej niż `bms_cisza_ms` → stop nadawania do auta + alarm (EVC widzi to samo,
   co przy martwym LBC). Wznowienie po pierwszej ramce z BMS.
@@ -58,6 +83,7 @@ ramki `tx0`, które byśmy nadali (do SavvyCAN obok oryginału).
   mruga szybko). Wyjątki: start firmware z żądaniem NASZ wchodzi od razu; **bateria nie wstała**
   (w tym budzeniu minęło `alarm_s` od pierwszego `0x423` bez `0x0F8`) — wejście w NASZ od razu,
   bez czekania na sen (stary i tak nie działa). Wyjście z NASZ zawsze dopiero w śnie auta.
+- Nadawanie CAN z ponowieniami (fw 0.5.0); ramka wisząca w kontrolerze > 200 ms → restart węzła.
   Styk K2b musi potwierdzić w 200 ms, inaczej usterka i przelot. Pad ESP = przelot.
 
 ## Sterowanie: PUSZKA / AUTOMAT (fw 0.4.0)
@@ -84,6 +110,9 @@ nie nadaje, dopóki nie dostanie ramki od auta — przełącz na NASZ przy żywy
   ≥ 8 znaków) pod `http://192.168.4.1/`. Włącza się po 30 s bez sieci domowej, gaśnie po jej
   połączeniu. **Przy włączonym zapłonie (KL15) AP działa zawsze**, także obok sieci domowej (APSTA) —
   telefon w aucie łączy się z `Zoe-tlumacz`.
+- **Przy zapłonie i słabej sieci domowej** (fw 0.6.0) puszka odpuszcza sieć domową do zgaszenia
+  zapłonu (AP zostaje): sygnał słabszy niż −`wifi_kl15_odpusc_dbm` (80) przez `wifi_kl15_odpusc_s` (3) s.
+  Walka o znikającą sieć przy odjeździe zbiegała się z błędami karty. RSSI co 10 s w zdarzeniach.
 - Radio gaśnie `wifi_po_usnieciu_min` (5) po uśnięciu auta, ale nie wcześniej niż
   `wifi_po_pobraniu_min` (10) po ostatnim pobieraniu (`/pobierz`, `/api/pliki`); budzi je KL15 albo
   pierwsza ramka CAN. `0` = zawsze włączone (~2 Ah/dobę).
@@ -100,7 +129,7 @@ nie nadaje, dopóki nie dostanie ramki od auta — przełącz na NASZ przy żywy
 importowany przy starcie tylko, gdy NVS jest pusty albo `wersja =` w pliku jest większa.
 Zapis przez WWW (pole tekstowe → „Zapisz”) podnosi wersję, zapisuje NVS i kopię na kartę.
 Działa od razu: ntfy, `cisza_s`, `alarm_s`, `sterowanie`, `uds_bms`, `budz_bms`, `bez_nadawania`,
-`bms_cisza_ms`, `max_*_kw`, `wifi_po_usnieciu_min`, `wifi_po_pobraniu_min`. Po restarcie: `wifi*`, `ip/...`, `ap_*`,
+`bms_cisza_ms`, `max_*_kw`, `wifi_po_usnieciu_min`, `wifi_po_pobraniu_min`, `wifi_kl15_odpusc_*`. Po restarcie: `wifi*`, `ip/...`, `ap_*`,
 `bitrate_*`, `http_haslo`, `ntp`, `biurko`. Pierwsze `http_haslo` ustawia się z karty
 (bez hasła strona nie pokazuje cfg). „Restart” i OTA tylko na uśpionym aucie.
 
@@ -126,7 +155,11 @@ Zgodny z `candump -l` (python-can `LogReader`, SavvyCAN). Kanały: `can0` = AUTO
 (12.345912) tx0 155#7807F80057080000
 ```
 Znacznik czasu = sekundy od startu ESP. `zdarzenia.txt`: `TRYB`, `NADAWANIE`, `KOLIZJA`,
-`BMS milczy`, `PRZETERM`, `ZAKRES`, `NIEZNANE ID`, `STAT` (co minutę: tx, opóźnienia, cień, UDS).
+`BMS milczy`, `PRZETERM`, `ZAKRES`, `NIEZNANE ID`, `STAT` (co minutę: tx, opóźnienia, cień, UDS),
+`SDSTAT` (błędy, ponowienia, ponowne montaże, najdłuższa dziura), `TXID`/`TXBL`/`TXSTAT` (nadawanie per ID
+co minutę), `TXERR` (błąd nadawania/odbioru z rodzajem), `WIFI rssi` (przy zapłonie co 10 s).
+
+Numer sesji: max(NVS, karta) + 1 (fw 0.6.0), więc nagrania można kasować z karty po pobraniu.
 
 ## Kontrolki
 
@@ -152,7 +185,7 @@ Znacznik czasu = sekundy od startu ESP. `zdarzenia.txt`: `TRYB`, `NADAWANIE`, `K
 | 2 / 3 | CAN AUTO TX / RX → U1 D / R | **10k z TX do 3,3 V** (recesyw w trakcie startu ESP) |
 | 10 / 11 | CAN BMS TX / RX → U2 D / R | **10k z TX do 3,3 V** |
 | 5 | Rs obu SN65HVD230, **przez 1k** | wysoko = listen-only (nadajnik odcięty sprzętowo); nisko w NASZ i w trybie biurkowym |
-| 18 / 19 / 20 / 21 | SD CS / SCK / MOSI / MISO | SPI 10 MHz |
+| 18 / 19 / 20 / 21 | SD CS / SCK / MOSI / MISO | SPI 4 MHz (od fw 0.6.0, wcześniej 10) |
 | 0 | KL15 | **dzielnik 27k/10k + Zener 3,3 V + 100 nF** |
 | 6 | S1 | zwarty do masy = NASZ; 10k do 3,3 V + 100 nF, 1k szeregowo |
 | 4 | STAN (styk K2b) | zwarty do masy = przekaźnik załączony; 10k do 3,3 V + 100 nF |
@@ -184,13 +217,14 @@ Prototyp: **[MONTAZ.md](MONTAZ.md)** i instrukcje krokowe w `dok/`. PCB 90×70: 
 
 ```bash
 . ~/esp/esp-idf/export.sh          # ESP-IDF v6.1.1 (cyborg508); komponent mdns pobiera się sam
-cd ~/zoe-logger && git switch tlumacz
+cd ~/zoe-logger && git switch slownik-v3
 idf.py build
 idf.py -p /dev/ttyACM0 flash monitor
 ```
 Bez ESP-IDF: `esptool --chip esp32c6 write-flash 0x0 wydanie/zoe-logger-pelny.bin`
-(albo https://espressif.github.io/esptool-js/, adres 0x0). Kolejne wersje: strona →
-Administracja → `wydanie/zoe-logger.bin` (OTA, tylko na uśpionym aucie).
+(albo https://espressif.github.io/esptool-js/, adres 0x0; to obraz 0.3.0). Kolejne wersje: strona →
+Administracja → `wydanie/kandydat-0.6.0/zoe-logger.bin` (OTA, tylko na uśpionym aucie; wycofanie =
+OTA z `wydanie/kandydat-0.5.0/`). Obrazy z `wydanie/kandydat-*` są budowane z czystego `git archive`.
 
 ## Karta i ustawienia
 
@@ -218,17 +252,13 @@ make -C test        # test_core (format, ring, sesja, strażnik, diody, cfg), te
 
 ## Kolejność w aucie (bez zmian na ślepo)
 
-1. **NAGRYWARKA z cieniem** przez kilka jazd → poprawki słownika na PC z `odtworz`.
-2. **NASZ bez nadawania** (`bez_nadawania = 1`) na postoju: czy stary tłumacz gada z BMS po
-   odcięciu, czy bateria wstaje (decyzja o `budz_bms`).
-3. **NASZ** na postoju: READY?
-4. Wokół domu, pasażer na stronie (`Zoe-tlumacz` / `zoe.local`).
+1. ✅ **NAGRYWARKA z cieniem** przez kilka jazd → poprawki słownika na PC z `odtworz` (słownik v3).
+2. ✅ **NASZ** na postoju i w jeździe (od 10.12; 0.4.0 13–14.12, 0.5.0 16–18.12, 0.6.0 20.12).
+3. ✅ **Ładowanie AC na NASZ** do 100 % (17.12, 0.5.0) — auto nie kończyło sesji, poprawka w 0.6.0.
+4. ⏭️ Ładowanie do 100 % na 0.6.0 (czy auto samo kończy), pierwsze ponowienie karty w realu.
 
 ## Ograniczenia tej wersji
 
 - Bez usypiania ESP (~40 mA bez Wi‑Fi, ~80 mA z Wi‑Fi); radio gaśnie po uśnięciu auta.
-- Prąd pakietu z UDS odświeża się co ~0,5 s — za wolno na jazdę; pierwszy cel analizy nagrań:
-  rozszyfrować `0x0F8` B4–6 (korelacja z `925D`).
-- `0x381/0x382` (limity, SOC w ramkach okresowych ZE50) nierozszyfrowane — tylko w logu.
 - Nie odpowiadamy na diagnostykę ph1 (`0x79B`) w imieniu baterii — liczymy zapytania.
 - Bez podglądu ramek na żywo (GVRET) i bez parsera słownika z pliku (tablice w C).

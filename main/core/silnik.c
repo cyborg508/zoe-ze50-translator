@@ -17,6 +17,22 @@ int zl_silnik_sygnal_idx(const zl_slownik_t *sl, const char *nazwa)
     return -1;
 }
 
+// Dopisuje ramke zrodlowa (bus, id) do cache kopii, jesli jeszcze jej tam nie ma.
+static void rejestruj_kopie(zl_silnik_t *s, uint8_t bus, uint32_t id)
+{
+    for (int k = 0; k < s->n_kopie; k++) {
+        if (s->kopie[k].bus == bus && s->kopie[k].id == id) {
+            return;
+        }
+    }
+    if (s->n_kopie < ZL_KOPIE_MAX) {
+        s->kopie[s->n_kopie].bus = bus;
+        s->kopie[s->n_kopie].id = id;
+        s->kopie[s->n_kopie].t_us = -1;
+        s->n_kopie++;
+    }
+}
+
 void zl_silnik_init(zl_silnik_t *s, const zl_slownik_t *sl, zl_silnik_cb_t cb, void *ctx)
 {
     memset(s, 0, sizeof(*s));
@@ -38,6 +54,7 @@ void zl_silnik_init(zl_silnik_t *s, const zl_slownik_t *sl, zl_silnik_cb_t cb, v
     s->czas_unix_ofs_s = 1745452800;  // jak Battery-Emulator, dopoki nie ma NTP
     s->budz_ustap = true;
     s->last_obcy373_us = -1;
+    s->start_od_us = -1;
     s->last_kolizja_us = s->last_obcy_us = s->last_stary_us = -1;
     s->uds_zgl_us = -1;
     for (int b = 0; b < ZL_BUS_COUNT; b++) {
@@ -46,26 +63,21 @@ void zl_silnik_init(zl_silnik_t *s, const zl_slownik_t *sl, zl_silnik_cb_t cb, v
     for (int i = 0; i < ZL_RAMKI_MAX; i++) {
         s->niegotowa_od_us[i] = -1;
     }
-    // Lista unikalnych ramek zrodlowych dla pol ZL_ZR_KOPIA/MAPA (np. 0x423 -> 0x373, 0x426 -> 0x425).
+    // Lista unikalnych ramek zrodlowych dla pol ZL_ZR_KOPIA/MAPA/WARUNEK (np. 0x423 -> 0x373, 0x426 -> 0x425).
     for (int i = 0; i < sl->n_ramek; i++) {
         for (int p = 0; p < sl->ramki[i].n_pol; p++) {
             const zl_pole_t *f = &sl->ramki[i].pola[p];
+            if (f->zrodlo == ZL_ZR_WARUNEK) {
+                // Oba zrodla do cache; warunek nie wstrzymuje ramki, wiec nie podnosi wymagane_bity
+                // (za krotka ramka = warunek niespelniony, patrz warunek_zrodla).
+                rejestruj_kopie(s, f->zr_bus, f->zr_id);
+                rejestruj_kopie(s, f->zr2_bus, f->zr2_id);
+                continue;
+            }
             if (f->zrodlo != ZL_ZR_KOPIA && f->zrodlo != ZL_ZR_MAPA) {
                 continue;
             }
-            bool jest = false;
-            for (int k = 0; k < s->n_kopie; k++) {
-                if (s->kopie[k].bus == f->zr_bus && s->kopie[k].id == f->zr_id) {
-                    jest = true;
-                    break;
-                }
-            }
-            if (!jest && s->n_kopie < ZL_KOPIE_MAX) {
-                s->kopie[s->n_kopie].bus = f->zr_bus;
-                s->kopie[s->n_kopie].id = f->zr_id;
-                s->kopie[s->n_kopie].t_us = -1;
-                s->n_kopie++;
-            }
+            rejestruj_kopie(s, f->zr_bus, f->zr_id);
             // Zrodlo musi pokrywac wszystkie WYMAGANE pola, ktore z niego kopiujemy (np. 0x423: B4 i B6 -> 56 bitow).
             // Pole z wartoscia zastepcza (zr_zastepcza) nie podnosi wymogu: krotsza ramka nadal odswieza
             // pozostale pola (0x381 DLC 7 = SOC jest, energii 52..60 brak -> 425 dostaje `param`).
@@ -105,11 +117,24 @@ void zl_silnik_nadawanie(zl_silnik_t *s, bool auto_on, bool budz_on, bool uds_on
     }
 }
 
+// Nowe budzenie albo wejscie w NASZ: zrodla z poprzedniej sesji nie wchodza do ramek, a ramki zaczynaja
+// od fazy startu (pola bez zrodla = znaczniki, jak stary tlumacz po wlasnym starcie).
 static void wyczysc_kopie(zl_silnik_t *s)
 {
     for (int k = 0; k < s->n_kopie; k++) {
         s->kopie[k].t_us = -1;
     }
+    // Sygnaly z ramek okresowych tez (Astra 19.12): inaczej po wejsciu w NASZ pierwsza 155 ze znacznikami nioslaby
+    // prad/napiecie odebrane jeszcze w NAGRYWARCE. Odczyty UDS (did != 0) zostaja - nie wchodza do ramek.
+    for (int i = 0; i < s->sl->n_sygnalow; i++) {
+        if (s->sl->sygnaly[i].did == 0) {
+            s->syg[i].t_us = -1;
+            s->syg[i].przeterm_zgloszone = false;
+        }
+    }
+    memset(s->pelna, 0, sizeof(s->pelna));
+    memset(s->grupa_ruszyla, 0, sizeof(s->grupa_ruszyla));
+    s->start_od_us = -1;
 }
 
 static void zdarzenie(zl_silnik_t *s, zl_silnik_ev_t ev, uint32_t a, uint32_t b);
@@ -343,35 +368,73 @@ static zl_kopia_t *zrodlo_swieze(zl_silnik_t *s, const zl_pole_t *f, int64_t now
     return k;
 }
 
-// Ramka gotowa do nadania = kazde jej pole ZL_ZR_KOPIA/MAPA ma zrodlo odebrane w ostatnich zr_wazne_ms
-// (chyba ze pole ma wartosc zastepcza: zr_zastepcza). Nieswieze zrodlo = ramka nie wychodzi
-// (nie nadajemy nieaktualnych danych, jak przy ciszy BMS).
+static bool sygnal_swiezy(const zl_silnik_t *s, int idx, int64_t now_us)
+{
+    return idx >= 0 && idx < s->sl->n_sygnalow && s->syg[idx].t_us >= 0 &&
+           now_us - s->syg[idx].t_us <= (int64_t)s->sl->sygnaly[idx].wazne_ms * 1000;
+}
+
+// Czy pole ma teraz swieze wlasne zrodlo (bez wartosci zastepczej i bez znacznika startu).
+// STALA ze znacznikiem zaleznym od sygnalu (start_zal_syg) "ma zrodlo", gdy ten sygnal jest swiezy.
+static bool pole_ma_zrodlo(zl_silnik_t *s, const zl_pole_t *f, int64_t now_us)
+{
+    switch (f->zrodlo) {
+    case ZL_ZR_SYGNAL:
+        return sygnal_swiezy(s, f->sygnal, now_us);
+    case ZL_ZR_KOPIA:
+    case ZL_ZR_MAPA:
+        return zrodlo_swieze(s, f, now_us) != NULL;
+    case ZL_ZR_STALA:
+        return f->start_zal_syg == 0 || sygnal_swiezy(s, (int)f->start_zal_syg - 1, now_us);
+    default:
+        return true;
+    }
+}
+
+// Pole w fazie startu ramki dostaje znacznik "brak danych" zamiast czekac na zrodlo.
+static bool pole_na_znaczniku(zl_silnik_t *s, const zl_pole_t *f, bool start, int64_t now_us)
+{
+    return start && f->start_znacznik && !pole_ma_zrodlo(s, f, now_us);
+}
+
+// Ramka gotowa do nadania = kazde jej pole SYGNAL/KOPIA/MAPA ma zrodlo odebrane w ostatnich zr_wazne_ms
+// (chyba ze pole ma wartosc zastepcza: zr_zastepcza, albo - w fazie startu - znacznik startu).
+// Nieswieze zrodlo = ramka nie wychodzi (nie nadajemy nieaktualnych danych, jak przy ciszy BMS).
 // Zwraca ID ramki zrodlowej pierwszego pola bez swiezego zrodla albo 0, gdy ramka gotowa.
-static uint32_t brakujace_zrodlo(zl_silnik_t *s, int i, int64_t now_us)
+static uint32_t brakujace_zrodlo(zl_silnik_t *s, int i, int64_t now_us, bool start)
 {
     const zl_ramka_wy_t *r = &s->sl->ramki[i];
     for (int p = 0; p < r->n_pol; p++) {
         const zl_pole_t *f = &r->pola[p];
-        if (f->zrodlo == ZL_ZR_SYGNAL) {
-            if (f->sygnal < 0) {
-                return 0xFFFFFFFFu;
-            }
-            if (s->syg[f->sygnal].t_us < 0 ||
-                now_us - s->syg[f->sygnal].t_us > (int64_t)s->sl->sygnaly[f->sygnal].wazne_ms * 1000) {
-                return s->sl->sygnaly[f->sygnal].id;
-            }
+        if (f->zrodlo == ZL_ZR_SYGNAL && f->sygnal < 0) {
+            return 0xFFFFFFFFu;
         }
-        if ((f->zrodlo == ZL_ZR_KOPIA || f->zrodlo == ZL_ZR_MAPA) && !f->zr_zastepcza &&
-            !zrodlo_swieze(s, f, now_us)) {
-            return f->zr_id;
+        bool wymaga = f->zrodlo == ZL_ZR_SYGNAL ||
+                      ((f->zrodlo == ZL_ZR_KOPIA || f->zrodlo == ZL_ZR_MAPA) && !f->zr_zastepcza);
+        if (!wymaga || pole_ma_zrodlo(s, f, now_us) || (start && f->start_znacznik)) {
+            continue;
         }
+        return f->zrodlo == ZL_ZR_SYGNAL ? s->sl->sygnaly[f->sygnal].id : f->zr_id;
     }
     return 0;
 }
 
+// Faza startu: od budzenia (albo wejscia w NASZ) ramka nie miala jeszcze kompletu swiezych zrodel.
+static bool w_starcie(const zl_silnik_t *s, int i)
+{
+    return !s->pelna[i];
+}
+
+// Ramka z grupy startu czeka, az ruszy cala grupa (zl_silnik_tick ustawia grupa_ruszyla).
+static bool czeka_na_grupe(const zl_silnik_t *s, int i)
+{
+    uint8_t g = s->sl->ramki[i].grupa;
+    return g && g < ZL_RAMKI_MAX && !s->grupa_ruszyla[g];
+}
+
 static bool ramka_gotowa(zl_silnik_t *s, int i, int64_t now_us)
 {
-    return brakujace_zrodlo(s, i, now_us) == 0;
+    return !czeka_na_grupe(s, i) && brakujace_zrodlo(s, i, now_us, w_starcie(s, i)) == 0;
 }
 
 // Limit z cfg nalozony na surowe zrodlo kopii (np. regen 0,5 kW/bit: max_regen_kw / 0,5).
@@ -431,6 +494,32 @@ static uint32_t surowe_mapy(zl_silnik_t *s, const zl_pole_t *f, int64_t now_us)
     return f->param;
 }
 
+// Jedno zrodlo warunku: swieze, dosc dlugie i (wartosc & maska) == wart.
+static bool warunek_zrodla(zl_silnik_t *s, uint8_t bus, uint32_t id, uint16_t bit, uint8_t dl, uint8_t maska,
+                           uint8_t wart, uint16_t wazne_ms, int64_t now_us)
+{
+    zl_kopia_t *k = znajdz_kopie(s, bus, id);
+    if (!k || k->t_us < 0 || (wazne_ms && now_us - k->t_us > (int64_t)wazne_ms * 1000) || dl == 0 ||
+        (int)bit + dl > (int)k->dlc * 8) {
+        return false;
+    }
+    uint32_t v = zl_bity_czytaj(k->data, k->dlc, bit, dl, ZL_KOL_MSB);
+    if (maska) {
+        v &= maska;
+    }
+    return v == wart;
+}
+
+// Wartosc pola ZL_ZR_WARUNEK: zr_tak, gdy oba zrodla swieze i pasuja; inaczej param.
+static uint32_t surowe_warunku(zl_silnik_t *s, const zl_pole_t *f, int64_t now_us)
+{
+    uint8_t zdl = f->zr_dlugosc ? f->zr_dlugosc : f->dlugosc;
+    bool a = warunek_zrodla(s, f->zr_bus, f->zr_id, f->zr_bit, zdl, f->zr_maska, f->zr_wart, f->zr_wazne_ms, now_us);
+    bool b = a && warunek_zrodla(s, f->zr2_bus, f->zr2_id, f->zr2_bit, f->zr2_dlugosc, f->zr2_maska, f->zr2_wart,
+                                 f->zr2_wazne_ms, now_us);
+    return b ? f->zr_tak : f->param;
+}
+
 static uint32_t surowe_pola(zl_silnik_t *s, const zl_pole_t *p, int64_t now_us)
 {
     switch (p->zrodlo) {
@@ -471,6 +560,7 @@ void zl_silnik_zbuduj(zl_silnik_t *s, int i, int64_t now_us, uint8_t *dane)
     const zl_ramka_wy_t *r = &s->sl->ramki[i];
     memset(dane, 0, r->dlc);
     const zl_pole_t *crc = NULL;
+    bool start = w_starcie(s, i);
     for (int p = 0; p < r->n_pol; p++) {
         const zl_pole_t *f = &r->pola[p];
         if (f->zrodlo == ZL_ZR_CRC8_J1850) {
@@ -478,7 +568,11 @@ void zl_silnik_zbuduj(zl_silnik_t *s, int i, int64_t now_us, uint8_t *dane)
             continue;
         }
         uint32_t v;
-        if (f->zrodlo == ZL_ZR_LICZNIK4) {
+        if (pole_na_znaczniku(s, f, start, now_us)) {
+            v = f->znacznik;
+        } else if (f->zrodlo == ZL_ZR_WARUNEK) {
+            v = surowe_warunku(s, f, now_us);
+        } else if (f->zrodlo == ZL_ZR_LICZNIK4) {
             v = s->licznik4[i];
         } else if (f->zrodlo == ZL_ZR_KOPIA) {
             v = surowe_kopii(s, f, now_us);
@@ -508,6 +602,18 @@ bool zl_silnik_gotowa(zl_silnik_t *s, int i, int64_t now_us)
     return budzi && ramka_gotowa(s, i, now_us);
 }
 
+// Bity magistral, na ktore nadaje zestaw AUTO (auto=true) albo budzenie (reszta ramek).
+static uint8_t magistrale_zestawu(const zl_slownik_t *sl, bool auto_)
+{
+    uint8_t m = 0;
+    for (int i = 0; i < sl->n_ramek; i++) {
+        if ((sl->ramki[i].zestaw == ZL_ZESTAW_AUTO) == auto_) {
+            m |= (uint8_t)(1u << sl->ramki[i].bus);
+        }
+    }
+    return m;
+}
+
 int zl_silnik_tick(zl_silnik_t *s, int64_t now_us, zl_frame_t *out, int max)
 {
     int n = 0;
@@ -527,6 +633,22 @@ int zl_silnik_tick(zl_silnik_t *s, int64_t now_us, zl_frame_t *out, int max)
     // zrodla 373 na tej samej parze = kolizja. Domyslnie bezpiecznie (budz_ustap=1).
     bool stary_zywy = s->budz_ustap && s->last_obcy373_us >= 0 && (now_us - s->last_obcy373_us) <= 1000000;
     bool tx_budz = s->nadawaj_budz && budzi && !stary_zywy;
+    bool tx_uds = s->sl->uds && s->uds.wlaczone && budzi;
+    // Cofniecie zgody (np. BMS zamilkl, ustepujemy staremu z 373, nadawanie wylaczone): ramki tego zestawu
+    // czekajace w kolejce TX nie moga wyjsc pozniej, gdy magistrala odzyje - wolajacy czysci kolejke.
+    s->cofniete = 0;
+    if (s->zg_auto && !s->tx_aktywne_auto) {
+        s->cofniete |= magistrale_zestawu(s->sl, true);
+    }
+    if (s->zg_budz && !tx_budz) {
+        s->cofniete |= magistrale_zestawu(s->sl, false);
+    }
+    if (s->zg_uds && !tx_uds) {
+        s->cofniete |= (uint8_t)(1u << s->sl->uds->bus);
+    }
+    s->zg_auto = s->tx_aktywne_auto;
+    s->zg_budz = tx_budz;
+    s->zg_uds = tx_uds;
 
     for (int i = 0; i < s->sl->n_sygnalow; i++) {
         zl_syg_stan_t *st = &s->syg[i];
@@ -554,13 +676,82 @@ int zl_silnik_tick(zl_silnik_t *s, int64_t now_us, zl_frame_t *out, int max)
         s->uds_od_zgl = 0;
     }
 
+    // Limit fazy startu: najdalej ZL_START_MAX_US od pierwszego ticku z zywym BMS. Liczony PRZED grupami, zeby
+    // gotowosc grupy i budowa ramek widzialy ten sam stan znacznikow (Astra 19.12, granica 5 s). Po limicie grupy
+    // nie czekaja (kazda ramka sama), znacznikow nie ma, a brak zrodla = ramka stoi + alarm, takze gdy ramka
+    // jeszcze nie wychodzila.
+    if (!budzi || !bms_zywy) {
+        s->start_od_us = -1;  // BMS zamilkl (albo koniec budzenia): po powrocie 5 s liczy sie od nowa
+    } else if (s->start_od_us < 0) {
+        s->start_od_us = now_us;
+    }
+    bool start_minal = s->start_od_us >= 0 && now_us - s->start_od_us >= ZL_START_MAX_US;
+    if (start_minal) {
+        for (int i = 0; i < ZL_RAMKI_MAX; i++) {
+            s->pelna[i] = true;
+            s->grupa_ruszyla[i] = true;  // wszystkie grupy, bez indeksowania numerem ze slownika (Astra 19.12)
+        }
+    }
+
+    // Grupa startu rusza, gdy kazda jej ramka jest gotowa (BMS zywy dla zestawu AUTO, zrodla albo znaczniki).
+    // Bufor mniejszy niz liczba ramek moglby rozdzielic pierwsze nadanie grupy na dwa ticki (Astra 19.12):
+    // wtedy grupa nie rusza (kontrakt zl_silnik_tick; tlumacz.c sprawdza MAX_TX przy kompilacji).
+    bool miesci_grupe = max >= s->sl->n_ramek;
+    for (int g = 1; g < ZL_RAMKI_MAX; g++) {
+        if (s->grupa_ruszyla[g] || !budzi || !miesci_grupe) {
+            continue;
+        }
+        bool jest = false, wszystkie = true;
+        for (int i = 0; i < s->sl->n_ramek; i++) {
+            if (s->sl->ramki[i].grupa != g) {
+                continue;
+            }
+            jest = true;
+            if ((s->sl->ramki[i].zestaw == ZL_ZESTAW_AUTO && !bms_zywy) ||
+                brakujace_zrodlo(s, i, now_us, w_starcie(s, i)) != 0) {
+                wszystkie = false;
+                break;
+            }
+        }
+        s->grupa_ruszyla[g] = jest && wszystkie;
+    }
+
+    // Koniec fazy startu ramki: pierwsza PELNA ramka (komplet swiezych zrodel) wyslana w jej terminie, gdy wolno
+    // jej wyjsc (BMS zywy, grupa ruszyla). Przy nadawaniu zatrzask przy wpisaniu pelnej ramki do out (petla nizej).
+    // Tu cien ramki nienadawanej (NAGRYWARKA): wlasny harmonogram cien_us z tym samym okresem - symulowane
+    // nadanie (takze ze znacznikami) przesuwa termin, pelna tylko w terminie (Astra 19.12), jak wyszlaby w NASZ.
+    for (int i = 0; i < s->sl->n_ramek; i++) {
+        const zl_ramka_wy_t *r = &s->sl->ramki[i];
+        bool on_i = (r->zestaw == ZL_ZESTAW_AUTO) ? s->tx_aktywne_auto : tx_budz;
+        if (on_i || !budzi) {
+            s->cien_us[i] = now_us;  // cien rusza od razu, gdy ramka przestanie byc nadawana
+            continue;
+        }
+        if (now_us < s->cien_us[i]) {
+            continue;
+        }
+        bool auto_bez_bms = r->zestaw == ZL_ZESTAW_AUTO && !bms_zywy;
+        if (auto_bez_bms || czeka_na_grupe(s, i) || brakujace_zrodlo(s, i, now_us, w_starcie(s, i)) != 0) {
+            s->cien_us[i] = now_us;  // nie wyszlaby: nastepna proba w kolejnym ticku (jak nastepna_us)
+            continue;
+        }
+        if (!s->pelna[i] && brakujace_zrodlo(s, i, now_us, false) == 0) {
+            s->pelna[i] = true;
+        }
+        int64_t okres = (int64_t)r->okres_ms * 1000;
+        s->cien_us[i] += okres;
+        if (s->cien_us[i] < now_us) {
+            s->cien_us[i] = now_us + okres;
+        }
+    }
+
     bool pierwsza_auto = true;
     for (int i = 0; i < s->sl->n_ramek && n < max; i++) {
         const zl_ramka_wy_t *r = &s->sl->ramki[i];
         bool on = (r->zestaw == ZL_ZESTAW_AUTO) ? s->tx_aktywne_auto : tx_budz;
         if (!on) {
             s->nastepna_us[i] = now_us;
-            s->nadana[i] = s->wstrzymana[i] = false;  // nowa aktywacja nadawania zaczyna od zera
+            s->nadana[i] = s->wstrzymana[i] = s->bez_zrodla[i] = false;  // nowa aktywacja zaczyna od zera
             s->niegotowa_od_us[i] = -1;
             continue;
         }
@@ -569,10 +760,20 @@ int zl_silnik_tick(zl_silnik_t *s, int64_t now_us, zl_frame_t *out, int max)
         }
         // Ramka z polem KOPIA bez swiezego zrodla (np. 0x4AE przed pierwszym 0x4AE z BMS): nie nadajemy.
         // Jesli juz wychodzila w tej aktywacji, a BMS zyje, to zanik zrodla (np. 382/612) = alarm, nie cisza.
-        uint32_t brak = brakujace_zrodlo(s, i, now_us);
+        if (czeka_na_grupe(s, i)) {
+            s->nastepna_us[i] = now_us;  // czekanie na reszte grupy startu to nie brak zrodla (bez alarmu)
+            continue;
+        }
+        uint32_t brak = brakujace_zrodlo(s, i, now_us, w_starcie(s, i));
         if (brak) {
             s->nastepna_us[i] = now_us;
-            if (r->zestaw == ZL_ZESTAW_AUTO && s->nadana[i]) {
+            // Ramka juz wychodzila, a zrodlo wlasnie przestalo byc swieze: jej kopie czekajace w kolejce TX
+            // (ponawiane) nie moga wyjsc pozniej - cofamy zgode na jej magistrali (tylko w ticku przejscia).
+            if (s->nadana[i] && !s->bez_zrodla[i]) {
+                s->bez_zrodla[i] = true;
+                s->cofniete |= (uint8_t)(1u << r->bus);
+            }
+            if (r->zestaw == ZL_ZESTAW_AUTO && (s->nadana[i] || start_minal)) {
                 if (s->niegotowa_od_us[i] < 0) {
                     s->niegotowa_od_us[i] = now_us;
                 }
@@ -585,11 +786,15 @@ int zl_silnik_tick(zl_silnik_t *s, int64_t now_us, zl_frame_t *out, int max)
             continue;
         }
         s->niegotowa_od_us[i] = -1;
+        s->bez_zrodla[i] = false;
         if (s->wstrzymana[i]) {
             s->wstrzymana[i] = false;
             zdarzenie(s, ZL_SE_ZRODLO_WROCILO, r->id, 0);
         }
         s->nadana[i] = true;
+        if (!s->pelna[i] && brakujace_zrodlo(s, i, now_us, false) == 0) {
+            s->pelna[i] = true;  // ta ramka wychodzi pelna: koniec jej fazy startu (zbuduj juz bez znacznikow)
+        }
         zl_frame_t *f = &out[n++];
         memset(f, 0, sizeof(*f));
         f->t_us = now_us;
@@ -617,7 +822,7 @@ int zl_silnik_tick(zl_silnik_t *s, int64_t now_us, zl_frame_t *out, int max)
             }
         }
     }
-    if (!s->sl->uds || !s->uds.wlaczone || !budzi) {
+    if (!tx_uds) {
         s->czeka_fc = false;  // FC tylko w ramach naszej, aktywnej transakcji i gdy wolno nadawac
     } else {
         if (n < max && s->czeka_fc) {
@@ -717,6 +922,10 @@ void zl_silnik_odbior(zl_silnik_t *s, const zl_frame_t *f)
             if (f->t_us - s->last_423_us > ZL_BRAMKA_423_US) {
                 s->t_budzenie_us = f->t_us;  // poczatek budzenia (pierwsze 0x423 po ciszy)
                 wyczysc_kopie(s);            // zrodla z poprzedniej sesji nie wchodza do nowych ramek
+                // "BMS zywy" tylko z telemetrii TEGO budzenia (Astra 19.12): inaczej ramka BMS sprzed nowej 0x423
+                // otwieralaby nadawanie 155 ze znacznikami, zanim bateria odpowie. Nie w wyczysc_kopie: wejscie
+                // w NASZ w trakcie budzenia nie zeruje zywotnosci (BMS gada, alarm ciszy bylby falszywy).
+                s->last_bms_rx_us = -1;
             }
             s->last_423_us = f->t_us;
         }

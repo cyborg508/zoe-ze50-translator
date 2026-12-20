@@ -33,8 +33,8 @@ menu "Rejestrator Zoe - piny (Waveshare ESP32-C6-DEV-KIT-N8)"
         int "Karta SD - MISO"
         default 21
     config ZL_SD_FREQ_KHZ
-        int "Karta SD - zegar SPI [kHz] (10 MHz na drutach; 20 MHz dopiero po teście obciazenia)"
-        default 10000
+        int "Karta SD - zegar SPI [kHz] (fw 0.6.0: 4 MHz - bledy karty przy slabym Wi-Fi; log ~31 kB/s)"
+        default 4000
 
     config ZL_PIN_KL15
         int "KL15 (pin 7 przez dzielnik 27k/10k)"

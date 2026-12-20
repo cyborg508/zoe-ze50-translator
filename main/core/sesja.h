@@ -28,3 +28,14 @@ zl_sess_action_t zl_sess_activity(zl_sess_t *s, int64_t now_us);
 zl_sess_action_t zl_sess_kl15(zl_sess_t *s, bool on, int64_t now_us);
 zl_sess_action_t zl_sess_written(zl_sess_t *s, size_t bytes);
 zl_sess_action_t zl_sess_tick(zl_sess_t *s, int64_t now_us);
+
+// Ponowne otwarcie pliku aktywnej sesji (po bledzie karty albo nieudanym otwarciu), fw 0.5.0.
+typedef enum {
+    ZL_PONOW_TA_SAMA = 0,   // ten sam numer czesci (poprzednia proba nie utworzyla pliku)
+    ZL_PONOW_NOWA_CZESC,    // biezaca czesc ma plik na karcie: nastepny numer czesci
+    ZL_PONOW_NOWY_NUMER,    // numer sesji nadany bez karty: raz bierzemy nastepny wolny z karty
+} zl_ponow_t;
+
+// numer_z_karty: numer sesji uzgodniony z zamontowana karta (start z karta albo juz przenumerowana);
+// czesc_ma_plik: biezacy numer czesci ma juz utworzony plik.
+zl_ponow_t zl_sess_ponowienie(bool numer_z_karty, bool czesc_ma_plik);
